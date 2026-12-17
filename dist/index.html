@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>FitForge AI 1.1 · Fitness & Nutrition</title>
+    <meta name="theme-color" content="#09090F" />
+    <link rel="icon" href="mark.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="preload" href="dm.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="premium.css" />
+    <link rel="preload" as="image" href="strength.webp" />
+    <script defer src="icons.js"></script>
+    <script defer src="data.js"></script>
+    <script defer src="journal.js"></script>
+    <script defer src="training.js"></script>
+    <script defer src="insights.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <div id="shell">
+      <aside></aside>
+      <main>
+        <div id="sync" hidden role="alert"></div>
+        <div id="content">
+          <h1>FitForge AI</h1>
+          <div class="skeleton" role="status">Loading journal…</div>
+        </div>
+      </main>
+    </div>
+    <dialog aria-labelledby="dialog-title"></dialog>
+    <div role="status" id="message"></div>
+    <noscript>Enable JavaScript to use your training journal.</noscript>
+  </body>
+</html>

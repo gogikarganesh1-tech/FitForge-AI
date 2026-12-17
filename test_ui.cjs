@@ -1,0 +1,380 @@
+const { JSDOM } = require('jsdom'),
+  assert = require('node:assert/strict'),
+  test = require('node:test'),
+  fs = require('node:fs'),
+  vm = require('node:vm');
+const tick = () => new Promise((r) => setImmediate(r));
+function create({ root = 'dist', fetch, initial } = {}) {
+  const html = fs.readFileSync(root + '/index.html', 'utf8');
+  const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'https://test.invalid/' });
+  const w = dom.window;
+  if (initial) w.localStorage.setItem('fitforge-v1', JSON.stringify(initial));
+  if (fetch) {
+    w.fetch = fetch;
+    w.FITFORGE_SQLITE = true;
+  }
+  w.scrollTo = () => {};
+  w.matchMedia = () => ({ matches: true });
+  w.HTMLElement.prototype.scrollIntoView = () => {};
+  w.HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  w.HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+  const ev = (src) => vm.runInContext(src, dom.getInternalVMContext());
+  for (const tag of w.document.scripts) {
+    if (tag.hasAttribute('src')) ev(fs.readFileSync(root + '/' + tag.getAttribute('src'), 'utf8'));
+  }
+  const $ = (s) => w.document.querySelector(s);
+  const fire = (el, name) => el.dispatchEvent(new w.Event(name, { bubbles: true, cancelable: true }));
+  const act = (s) => ev('act(' + JSON.stringify(s) + ')');
+  const input = (name, value, sel = 'dialog') => {
+    const el = $(sel + ' [name="' + name + '"]');
+    el.value = value;
+    fire(el, 'input');
+    fire(el, 'change');
+  };
+  const send = (name) => {
+    const f = $('#' + name);
+    assert.ok(f.checkValidity(), name);
+    fire(f, 'submit');
+  };
+  return { dom, w, $, ev, fire, act, input, send };
+}
+module.exports = { create };
+if (require.main === module) {
+  const check = (name, fn, opts) =>
+    test(name, async (t) => {
+      const u = create(opts);
+      t.after(() => u.w.close());
+      await tick();
+      await fn(u);
+    });
+  check('Sample edits and resets stay outside the personal journal', async ({ ev, act, w }) => {
+    act('more');
+    await tick();
+    assert.equal(w.localStorage.getItem('fitforge-v1'), null);
+    act('switchBook');
+    act('close');
+    await tick();
+    assert.equal(ev('getDay().water'), 0);
+    act('more');
+    await tick();
+    act('switchBook');
+    act('newSample');
+    await tick();
+    act('switchBook');
+    assert.equal(ev('getDay().water'), 250);
+  });
+  check('Dashboard latest three foods in reverse order', ({ $ }) =>
+    assert.deepEqual(
+      [...$('.log').querySelectorAll('.meal b')].map((e) => e.textContent),
+      ['Roasted peanuts', 'Boiled eggs', 'Grilled chicken & rice'],
+    ),
+  );
+  check(
+    'Search by category, convert to grams and prevent duplicate log',
+    ({ $, ev, act, fire, input, send }) => {
+      act('food');
+      $('#category').value = 'Pulses';
+      fire($('#category'), 'change');
+      assert.ok($('#foodlist').textContent.includes('Soya chunks'));
+      act('add:9');
+      input('unit', '25');
+      input('qty', '50');
+      assert.match($('#preview').textContent, /26.6 g protein/);
+      send('mealForm');
+      fire($('#mealForm'), 'submit');
+      assert.equal(ev('getDay().meals.length'), 5);
+      assert.equal(ev('getDay().meals.at(-1)[1]'), 2);
+    },
+  );
+  check('Units for pieces and ml, edit and delete', async ({ ev, act, input, send }) => {
+    act('add:2');
+    input('unit', 2);
+    input('qty', 1);
+    send('mealForm');
+    assert.equal(ev('getDay().meals.at(-1)[1]'), 0.5);
+    act('edit:4');
+    input('qty', 2);
+    send('mealForm');
+    act('delete:4');
+    act('deleteConfirmed:4');
+    assert.equal(ev('getDay().meals.length'), 4);
+    act('add:13');
+    input('unit', 250);
+    input('qty', 125);
+    send('mealForm');
+    assert.equal(ev('getDay().meals.at(-1)[1]'), 0.5);
+  });
+  check('Custom food is escaped and scaled', ({ act, input, send, ev, $ }) => {
+    act('custom');
+    input('food', '<img src=x>');
+    [240, 12, 30, 8].forEach((v, i) => input('v' + i, v));
+    input('qty', 2);
+    send('mealForm');
+    assert.equal(ev('facts(getDay().meals.at(-1))[0]'), 480);
+    assert.equal($('.log img'), null);
+  });
+  check('Profile catches mismatch and recalculates targets', ({ act, input, send, ev, $ }) => {
+    act('profile');
+    input('protein', 100);
+    send('profileForm');
+    assert.equal(ev('db.profile.protein'), 120);
+    assert.ok(!$('[name=kcal]').validity.valid);
+    act('calculate');
+    assert.equal($('[name=kcal]').value, '2320');
+  });
+  check('Personal date and weight entries, water limits', ({ act, input, send, ev }) => {
+    act('day:2025-12-31');
+    act('weight');
+    input('weight', 58.3);
+    send('weightForm');
+    act('less');
+    assert.equal(ev('getDay().water'), 0);
+    act('more');
+    act('today');
+    assert.equal(ev('getDay().water'), 1750);
+    assert.equal(ev('getDay("2025-12-31").weight'), 58.3);
+  });
+  check('All workout filters, 7/30/90 day reports and coach', ({ act, ev, $ }) => {
+    ev("page='workouts';render()");
+    assert.equal($('.routineGrid').children.length, 5);
+    ev("gymFilter='Home';levelFilter='Beginner';render()");
+    assert.equal($('.routineGrid').children.length, 3);
+    for (const n of [7, 30, 90]) {
+      ev(`page='progress';range=${n};render()`);
+      assert.equal($('.columns').children.length, n);
+      assert.equal($('.calendar').querySelectorAll('button').length, n);
+    }
+    ev("page='coach';render()");
+    for (let i = 0; i < 4; i++) act('ask:' + i);
+    assert.equal(ev('historyChat.length'), 4);
+  });
+  check('Full day, presets, pantry and budget logging', ({ act, ev, $, send }) => {
+    ev("page='planner';render()");
+    act('amount:budget-50');
+    send('budget');
+    assert.equal(ev('db.profile.budget'), 50);
+    act('combo:0');
+    send('comboForm');
+    assert.ok(ev('getDay().meals.length') > 4);
+    act('fullDay');
+    assert.ok(ev('activePlan.cost<=200'));
+    act('nextPlan');
+    act('planMeal:0');
+    act('confirmMeal:0');
+    assert.ok($('.dayplan'));
+  });
+  check('Session stores completed duration, reps and undo state', ({ act, ev, $, fire }) => {
+    act('session');
+    act('rest');
+    act('pause');
+    assert.equal(ev('getDay().run.start'), null);
+    ev('getDay().run.elapsed=75000');
+    $('[data-reps]').value = 7;
+    for (const checkbox of $('dialog').querySelectorAll('[data-set]')) {
+      checkbox.checked = true;
+      fire(checkbox, 'change');
+    }
+    assert.equal($('[data-action=finish]').disabled, false);
+    act('finish');
+    assert.equal(ev('getDay().duration'), 75000);
+    assert.equal(ev('getDay().completedSets[0][0]'), 7);
+    act('reopenSession');
+    assert.equal(ev('getDay().run.elapsed'), 75000);
+  });
+  check('Journal decoding, malformed input and 1.0 migration', ({ ev }) => {
+    const legacy = JSON.parse(ev('JSON.stringify(sample())'));
+    legacy.profile.prices.length = 27;
+    const valid = ev(`decode(${JSON.stringify(JSON.stringify(legacy))})`);
+    assert.equal(valid.profile.prices.length, 160);
+    assert.ok(valid.legacyExamples);
+    assert.equal(Object.keys(valid.days).length, 7);
+    for (const code of [
+      'x.profile.name=null',
+      'x.profile.kcal=-10',
+      'x.days.invalid={}',
+      'Object.values(x.days)[0].meals=[[-4,1,2]]',
+      'x.profile.prices=[1]',
+      'x.exclude=[-1]',
+      'x.version=6',
+    ])
+      assert.throws(() => ev(`{const x=sample();${code};decode(JSON.stringify(x))}`));
+  });
+  check('Restore confirmation, invalid JSON and undo', async ({ act, ev, $ }) => {
+    act('switchBook');
+    await tick();
+    act('close');
+    await ev('readBackup({size:3,text:async()=>"bad"})');
+    assert.equal($('#dialog-title').textContent, 'Cannot import');
+    await ev('readBackup({size:800,text:async()=>JSON.stringify(sample())})');
+    assert.equal(ev('Object.keys(db.days).length'), 0);
+    act('restore');
+    await tick();
+    assert.equal(ev('Object.keys(db.days).length'), 7);
+    act('undoConfirmed');
+    await tick();
+    assert.equal(ev('Object.keys(db.days).length'), 0);
+  });
+  check('Conflict does not overwrite a more recent local save', async ({ act, ev, w }) => {
+    act('switchBook');
+    await tick();
+    act('close');
+    w.localStorage.setItem('fitforge-v1', 'other');
+    act('more');
+    await tick();
+    assert.equal(ev('conflict'), true);
+    assert.equal(w.localStorage.getItem('fitforge-v1'), 'other');
+  });
+  check(
+    'Backend failure, retry and success timing',
+    async ({ act, ev, w, $ }) => {
+      let resolve;
+      w.fetch = () => new Promise((res) => (resolve = res));
+      act('switchBook');
+      act('close');
+      act('weight');
+      ev('update({weight:61},"Saved")');
+      assert.notEqual($('#message').textContent, 'Saved');
+      resolve({ ok: false, status: 500 });
+      await tick();
+      assert.ok(ev('unsent'));
+      assert.equal($('#sync').hidden, false);
+      w.fetch = async () => ({ ok: true, json: async () => ({ revision: 2 }) });
+      act('retry');
+      await tick();
+      assert.equal($('#message').textContent, 'Saved');
+      assert.equal(ev('unsent'), null);
+      assert.equal(ev('revision'), 2);
+    },
+    { fetch: async () => ({ ok: true, json: async () => ({ revision: 1, journal: null }) }) },
+  );
+
+  check(
+    'Profile commit, theme, quick entry, date selector and settings controls',
+    async ({ ev, act, input, send, $, w }) => {
+      act('settings');
+      assert.match($('dialog').textContent, /Premium Edition/);
+      act('install');
+      assert.match($('dialog').textContent, /Home Screen/);
+      act('profile');
+      input('name', 'Test User');
+      send('profileForm');
+      assert.equal(ev('db.profile.name'), 'Test User');
+      act('theme');
+      assert.ok(w.document.body.classList.contains('light'));
+      act('theme');
+      act('log');
+      act('water');
+      input('water', '1500');
+      send('waterForm');
+      assert.equal(ev('getDay().water'), 1500);
+      act('date');
+      input('date', '2026-01-01');
+      send('dateForm');
+      assert.equal(ev('day'), '2026-01-01');
+      act('weight');
+      input('weight', 62);
+      send('weightForm');
+      act('removeWeight');
+      act('removeConfirmed');
+      assert.equal(ev('getDay().weight'), null);
+      act('today');
+      act('close');
+    },
+  );
+  check(
+    'Export contains re-importable JSON and reset needs the confirmation word',
+    async ({ w, act, ev, send, input, $ }) => {
+      let blob;
+      w.URL.createObjectURL = (x) => {
+        blob = x;
+        return 'blob:local';
+      };
+      w.HTMLAnchorElement.prototype.click = () => {};
+      act('download');
+      const text = await new Promise((resolve) => {
+        const fr = new w.FileReader();
+        fr.onload = () => resolve(fr.result);
+        fr.readAsText(blob);
+      });
+      assert.ok(ev('decode(' + JSON.stringify(text) + ').days'));
+      act('switchBook');
+      await tick();
+      act('close');
+      act('more');
+      await tick();
+      act('fresh');
+      input('confirm', 'X');
+      assert.equal($('#erase').checkValidity(), false);
+      input('confirm', 'CLEAR');
+      send('erase');
+      await tick();
+      assert.equal(ev('Object.keys(db.days).length'), 0);
+      act('undo');
+      act('undoConfirmed');
+      assert.equal(ev('getDay().water'), 250);
+    },
+  );
+  check('Details, swap, cancel, completed history and session discard', async ({ ev, act, $ }) => {
+    act('choose');
+    act('details:2');
+    act('routine:2');
+    assert.equal(ev('getDay().routine'), 2);
+    act('session');
+    act('routine:3');
+    act('close');
+    assert.ok(ev('getDay().run'));
+    act('session');
+    act('discard');
+    act('restart');
+    assert.equal(ev('getDay().run'), null);
+    const date = ev('Object.keys(db.days).find(d=>db.days[d].finished)');
+    act('inspect:' + date);
+    assert.match($('dialog').textContent, /Time unavailable/);
+    act('close');
+  });
+  check('Pantry search, bulk toggle and full day form', async ({ ev, act, input, send, $ }) => {
+    ev('page="planner";render()');
+    input('pantry', 'soya chunks', '#budget');
+    act('nonePantry');
+    assert.equal($('[name=use9]').checked, false);
+    act('allPantry');
+    assert.equal($('[name=use9]').checked, true);
+    act('fullDay');
+    act('amount:dayLimit-100');
+    send('dayBudget');
+    assert.equal(ev('db.dayLimit'), 100);
+    act('snacks');
+    assert.ok($('#budget'));
+  });
+  check(
+    'Stale backend write and discard safety',
+    async ({ act, w, ev, $ }) => {
+      act('switchBook');
+      await tick();
+      act('close');
+      w.fetch = async (url, opt) =>
+        opt.method === 'PUT'
+          ? { status: 409, ok: false }
+          : { json: async () => ({ revision: 15, journal: JSON.parse(ev('JSON.stringify(sample())')) }) };
+      act('more');
+      await tick();
+      assert.equal(ev('conflict'), true);
+      assert.ok(!$('#sync').hidden);
+      act('reopen');
+      assert.match($('dialog').textContent, /discards unsaved/);
+      act('close');
+    },
+    { fetch: async () => ({ ok: true, json: async () => ({ revision: 3, journal: null }) }) },
+  );
+  check('Midnight switches the live date without overwriting older entries', ({ ev, w }) => {
+    const prior = ev('day');
+    ev('midnight=day;localDay=()=>"2029-01-01"');
+    w.document.dispatchEvent(new w.Event('visibilitychange'));
+    assert.equal(ev('day'), '2029-01-01');
+    assert.equal(ev(`getDay('${prior}').water`), 1750);
+  });
+}

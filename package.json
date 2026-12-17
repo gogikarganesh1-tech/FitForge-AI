@@ -1,0 +1,11 @@
+{
+  "name": "fitforge-premium",
+  "version": "1.1.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test test_planner.js test_ui.cjs"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0"
+  }
+}

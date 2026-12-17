@@ -1,0 +1,184 @@
+'use strict';
+let gymFilter = 'Everywhere',
+  levelFilter = 'All levels';
+const images = ['strength.webp', 'workout0.webp', 'workout1.webp', 'workout2.webp', 'workout3.webp'];
+const elapsed = (r, now = Date.now()) => r.elapsed + (r.start === null ? 0 : Math.max(0, now - r.start));
+function clock(ms) {
+  if (ms == null) return 'Time unavailable';
+  const secs = Math.floor(ms / 1000);
+  return [Math.floor(secs / 60), secs % 60].map((t) => String(t).padStart(2, '0')).join(':');
+}
+function series(move) {
+  const [a, b] = move[1].split(' × ');
+  return {
+    count: b ? +a : 1,
+    target: parseInt(b || a),
+    unit: move[1].includes('sec')
+      ? 'sec'
+      : move[1].includes('min')
+        ? 'min'
+        : move[1].includes('side')
+          ? 'reps/side'
+          : 'reps',
+  };
+}
+function normalizedSets(id, r) {
+  return routines[id][4].map((move, i) => {
+    const { count, target } = series(move);
+    return Array.from(
+      { length: count },
+      (_, j) => r.sets?.[i]?.[j] ?? (r.done.includes(i) ? target : null),
+    );
+  });
+}
+function tick() {
+  const r = getDay().run;
+  if (!r || !$('#timer')) return;
+  const now = elapsed(r);
+  $('#timer').textContent = clock(now);
+  $('#rest').textContent = r.rest > now ? 'Rest ' + clock(r.rest - now) : 'Rest 60s';
+}
+function workouts() {
+  return (
+    hero() +
+    `<section class="card"><div class="row wrap">${heading('Routine library', 'Dumbbell')}<div class="filters">${select('place', 'Location', ['Everywhere', 'Home', 'Gym'], gymFilter)}${select('level', 'Difficulty', ['All levels', 'Beginner', 'Intermediate'], levelFilter)}</div></div><div class="routineGrid">${
+      routines
+        .map(([name, time, level, place, moves], i) => {
+          if (
+            (gymFilter !== 'Everywhere' && place !== gymFilter) ||
+            (levelFilter !== 'All levels' && level !== levelFilter)
+          )
+            return '';
+          return `<button class="routine" data-action="details:${i}"><img loading="lazy" src="${images[i]}" alt=""><span><small>${place} · ${level}</small><b>${name}</b><small>${time} min · ${moves.length} exercises ${i === getDay().routine ? '· Selected' : ''}</small></span></button>`;
+        })
+        .join('') || '<p>No routines match both filters. Try a different location or difficulty.</p>'
+    }</div></section>` +
+    workHistory()
+  );
+}
+function workHistory() {
+  const dates = Object.keys(db.days)
+    .filter((k) => db.days[k].finished || db.days[k].run)
+    .sort()
+    .reverse();
+  return `<section class="card">${heading('Session history', 'History')}${
+    dates
+      .map((k) => {
+        const d = getDay(k);
+        return `<button class="meal" data-action="inspect:${k}"><span>${routines[d.routine][0]}<small>${dateText(k)} · ${d.finished ? 'Complete' : 'In progress'}</small></span>${d.finished ? clock(d.duration) : 'Resume'}${icon('ChevronRight', 17)}</button>`;
+      })
+      .join('') || '<p>Start a workout to see it here.</p>'
+  }</section>`;
+}
+function details(i) {
+  const [name, time, level, place, moves] = routines[i];
+  modal(
+    name,
+    `<img class="sessionPic" src="${images[i]}" alt=""><p>${place} · ${level} · ${time} min</p>${moves.map(([a, b]) => `<div class="row detailLine">${a}<small>${b}</small></div>`).join('')}${button('routine:' + i, i === getDay().routine ? (getDay().finished ? 'View summary' : getDay().run ? 'Resume workout' : 'Start workout') : 'Select for ' + dateText(day, { month: 'short', day: 'numeric' }), 'Dumbbell', 'primary wide')}`,
+  );
+}
+function session() {
+  const d = getDay(),
+    [name, , , , moves] = routines[d.routine];
+  if (!d.run && !d.finished)
+    update({ run: { start: Date.now(), elapsed: 0, rest: 0, done: [], sets: [] } });
+  const r = getDay().run;
+  clearInterval(sessionTimer);
+  if (d.finished) {
+    modal(
+      name,
+      `<div class="stack"><img class="sessionPic" src="${images[d.routine]}" alt=""><h3 class="celebrate">${icon('CircleCheck')} Workout complete</h3><b>${dateText(day)} · ${clock(d.duration)}</b>${moves.map(([label, target], i) => `<div class="row">${label}<small>${d.completedSets?.[i]?.length ? d.completedSets[i].join(' + ') + ' ' + series(moves[i]).unit : target + ' planned'}</small></div>`).join('')}${button('close', 'Done')}${button('undoFinish', 'Undo completion', 'RotateCcw', 'text')}</div>`,
+    );
+    return;
+  }
+  r.sets = normalizedSets(d.routine, r);
+  modal(
+    name,
+    `<div class="stack">
+ <div class="clockbar"><strong id="timer"></strong><button class="secondary" id="rest" data-action="rest">Rest 60s</button>${button('pause', r.start ? 'Pause' : 'Resume', r.start ? 'Pause' : 'Play', 'secondary')}</div>
+ <small>Enter reps or time, then tick each set. The workout timer continues when closed. Rest counts toward your session.</small>
+ ${moves
+   .map(([label, target], i) => {
+     const spec = series(moves[i]);
+     return `<div class="setBlock"><b>${label}</b><small>${target}${spec.unit === 'reps' ? ' reps' : ''}</small><div class="sets">${r.sets[i].map((n, j) => `<label>Set ${j + 1}<span><input type="number" min="1" max="999" step="1" inputmode="numeric" data-reps="${i}-${j}" value="${n ?? spec.target}" aria-label="${label} set ${j + 1} ${spec.unit}"><input type="checkbox" data-set="${i}-${j}" aria-label="Complete ${label} set ${j + 1}" ${n ? 'checked' : ''}></span></label>`).join('')}</div></div>`;
+   })
+   .join(
+     '',
+   )}<button data-action="finish" class="primary" ${r.done.length === moves.length ? '' : 'disabled'}>Finish workout</button>${button('discard', 'Discard session', '', 'danger')}</div>`,
+  );
+  tick();
+  sessionTimer = setInterval(tick, 500);
+}
+function setChange(el) {
+  const k = el.dataset.set || el.dataset.reps;
+  const [i, j] = k.split('-').map(Number),
+    r = getDay().run,
+    input = $(`[data-reps="${k}"]`),
+    check = $(`[data-set="${k}"]`);
+  if (!r) return;
+  if (!input.value || !input.validity.valid) {
+    input.value = r.sets[i][j] ?? series(routines[getDay().routine][4][i]).target;
+    check.checked = !!r.sets[i][j];
+    return;
+  }
+  r.sets[i][j] = check.checked ? Number(input.value) : null;
+  r.done = r.sets.flatMap((row, i) => (row.every(Boolean) ? [i] : []));
+  update({ run: r });
+  $('[data-action="finish"]').disabled = r.done.length !== r.sets.length;
+}
+function trainingAction(a, arg) {
+  const d = getDay(),
+    r = d.run;
+  switch (a) {
+    case 'details':
+      details(+arg);
+      break;
+    case 'inspect':
+      goDate(arg);
+      session();
+      break;
+    case 'undoFinish':
+      confirmAction(
+        'Reopen workout?',
+        'Your completed sets and time will be available to edit.',
+        'reopenSession',
+        'Reopen',
+      );
+      break;
+    case 'reopenSession':
+      update({
+        finished: false,
+        run: {
+          start: null,
+          elapsed: d.duration ?? 0,
+          done: routines[d.routine][4].map((_, i) => i),
+          sets: d.completedSets || [],
+          rest: 0,
+        },
+        duration: null,
+        completedSets: null,
+      });
+      session();
+      break;
+    case 'rest':
+      r.rest = r.rest > elapsed(r) ? 0 : elapsed(r) + 60000;
+      update({ run: r });
+      tick();
+      break;
+    case 'pause':
+      update({ run: r.start ? { ...r, elapsed: elapsed(r), start: null } : { ...r, start: Date.now() } });
+      const btn = $('[data-action="pause"]');
+      btn.innerHTML = getDay().run.start ? icon('Pause', 16) + 'Pause' : icon('Play', 16) + 'Resume';
+      tick();
+      break;
+    case 'finish':
+      if (r && r.done.length === routines[d.routine][4].length) {
+        update(
+          { finished: true, duration: elapsed(r), completedSets: r.sets, run: null },
+          'Workout complete',
+        );
+        session();
+      }
+      break;
+  }
+}
