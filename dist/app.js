@@ -114,92 +114,149 @@ function sidebar() {
 }
 function hero() {
   const d = getDay(),
-    [name, time, level, , moves] = routines[d.routine];
+    [name, time, level, , moves] = routineFor(d);
   return `<section class="hero art${d.routine}" style="--photo:url(${images[d.routine]})"><div class="overline">${icon('Dumbbell', 18)}${day === localDay() ? 'Today’s' : 'Planned'} workout</div>
- <h2>${name}</h2><div class="meta"><span>${icon('Clock3', 16)}${time} min</span><span>${icon('Layers', 16)}${moves.length} exercises</span><span>${icon('ChartNoAxesColumn', 17)}${level}</span></div>
+ <h2>${name}</h2><div class="meta"><span>${icon('Clock3', 16)}${d.plan ? 'Est. ' : ''}${time} min</span><span>${icon('Layers', 16)}${moves.length} ${moves.length === 1 ? 'exercise' : 'exercises'}</span><span>${icon('ChartNoAxesColumn', 17)}${level}</span></div>
  ${button('session', d.finished ? 'Workout complete' : d.run ? 'Resume workout' : 'Start workout', d.finished ? 'CircleCheck' : 'Play', 'primary start')}
- ${button('choose', 'Change', 'RefreshCw', 'change')}<div class="heroIndex">${routines.map(([title], i) => `<button data-action="details:${i}" class="${d.routine === i ? 'chosen' : ''}" aria-label="Preview ${title}"><i></i></button>`).join('')}</div></section>`;
+ ${button('choose', 'Change', 'RefreshCw', 'change')}<div class="heroIndex">${routines.map(([title], i) => `<button data-action="details:${i}" class="${!d.plan && d.routine === i ? 'chosen' : ''}" aria-label="Preview ${title}"><i></i></button>`).join('')}</div></section>`;
 }
-let walking = null, motionRequest = 0;
+let walking = null,
+  motionRequest = 0;
 const autoKey = 'fitforge-auto-steps';
 let autoSteps = false;
-try { autoSteps = localStorage.getItem(autoKey) === 'on'; } catch {}
+try {
+  autoSteps = localStorage.getItem(autoKey) === 'on';
+} catch {}
 function rememberSteps(enabled) {
   autoSteps = enabled;
-  try { localStorage.setItem(autoKey, enabled ? 'on' : 'off'); }
-  catch { notice('Step preference only available in this tab'); }
+  try {
+    localStorage.setItem(autoKey, enabled ? 'on' : 'off');
+  } catch {
+    notice('Step preference only available in this tab');
+  }
 }
 function resumeSteps() {
-  if (autoSteps && !walking && db && !demo && !conflict && !document.hidden &&
-      day === localDay() && !$('dialog[open] #stepsForm')) startWalk(true);
+  if (
+    autoSteps &&
+    !walking &&
+    db &&
+    (!db.profile.layout || db.profile.layout.includes('steps')) &&
+    !demo &&
+    !conflict &&
+    !document.hidden &&
+    day === localDay() &&
+    !$('dialog[open] #stepsForm')
+  )
+    startWalk(true);
 }
 function walkingCard() {
   const count = getDay().steps || 0;
-  const bars = Array.from({length:7},(_,i)=>getDay(offset(day,i-6)).steps||0);
-  const max = Math.max(1,...bars);
+  const bars = Array.from({ length: 7 }, (_, i) => getDay(offset(day, i - 6)).steps || 0);
+  const max = Math.max(1, ...bars);
   return `<section class="card walking"><div class="walkHead">
-    <div>${heading('Steps','Activity')}<strong id="stepCount">${fmt(count)}</strong></div>
-    <div class="walkBars" role="img" aria-label="Steps over seven days, oldest first: ${bars.join(', ')}">${bars.map((v,i)=>`<i title="${offset(day,i-6)} · ${v}" style="height:${Math.max(5,100*v/max)}%;opacity:${v?1:.22}"></i>`).join('')}</div></div>
-    <div class="walkActions">${day===localDay()&&!demo?button('walk',autoSteps?'Turn off':'Enable auto',autoSteps?'Pause':'Play','primary'):''}${button('steps','Set total','Plus','secondary')}</div>
-    <small>${walking?'Auto on · Counts while FitForge is visible.':demo?'Sample journal':day===localDay()?'Enable once to estimate steps while FitForge is visible.':'Daily total · '+dateText(day)}</small></section>`;
+    <div>${heading('Steps', 'Activity')}<strong id="stepCount">${fmt(count)}</strong></div>
+    <div class="walkBars" role="img" aria-label="Steps over seven days, oldest first: ${bars.join(', ')}">${bars.map((v, i) => `<i title="${offset(day, i - 6)} · ${v}" style="height:${Math.max(5, (100 * v) / max)}%;opacity:${v ? 1 : 0.22}"></i>`).join('')}</div></div>
+    <div class="walkActions">${day === localDay() && !demo ? button('walk', autoSteps ? 'Turn off' : 'Enable auto', autoSteps ? 'Pause' : 'Play', 'primary') : ''}${button('steps', 'Set total', 'Plus', 'secondary')}</div>
+    <small>${walking ? 'Auto on · Motion estimates while FitForge is visible.' : demo ? 'Sample journal' : day === localDay() ? 'Enable once to estimate steps while FitForge is visible.' : 'Daily total · ' + dateText(day)}</small></section>`;
 }
-function stopWalk(){
+function stopWalk() {
   motionRequest++;
-  if(!walking)return;
-  window.removeEventListener('devicemotion',walking.handle);
+  if (!walking) return;
+  window.removeEventListener('devicemotion', walking.handle);
   clearTimeout(walking.timer);
-  walking=null;
-  if(page==='dashboard')render();
+  walking = null;
+  if (page === 'dashboard') render();
 }
-async function startWalk(resuming=false){
-  const request=++motionRequest, motion=window.DeviceMotionEvent;
-  const unavailable=()=>{
+async function startWalk(resuming = false) {
+  const request = ++motionRequest,
+    motion = window.DeviceMotionEvent;
+  const unavailable = () => {
     rememberSteps(false);
-    if(page==='dashboard')render();
+    if (page === 'dashboard') render();
     notice('No motion data. Tap Enable auto to allow access or use Set total.');
   };
-  if(!motion||demo||day!==localDay())return unavailable();
-  try{
-    if(!resuming && motion.requestPermission){
+  if (!motion || demo || day !== localDay()) return unavailable();
+  try {
+    if (!resuming && motion.requestPermission) {
       const permission = await motion.requestPermission();
-      if(request!==motionRequest)return;
-      if(permission!=='granted')return unavailable();
+      if (request !== motionRequest) return;
+      if (permission !== 'granted') return unavailable();
     }
-  }catch{return unavailable();}
-  if(request!==motionRequest||document.hidden||day!==localDay()||demo||conflict)return;
-  if(!resuming)rememberSteps(true);
-  let baseline,armed=false,last=-Infinity;
-  function handle(e){
-    if(day!==localDay()||demo||conflict||document.hidden)return stopWalk();
-    const v=e.accelerationIncludingGravity;
-    if(!v||![v.x,v.y,v.z].every(Number.isFinite))return;
-    clearTimeout(walking.timer);
-    const g=Math.hypot(v.x,v.y,v.z);
-    baseline=baseline===undefined?g:baseline*.92+g*.08;
-    const delta=g-baseline;
-    if(delta<.45)armed=true;
-    if(!armed||delta<1.65)return;
-    armed=false;
-    if(e.timeStamp-last<300)return;
-    last=e.timeStamp;
-    const d=getDay(), steps=(d.steps||0)+1;
-    if(steps>200000)return stopWalk();
-    db.days[day]={...d,steps};
-    persist();
-    const count=$('#stepCount');
-    if(count)count.textContent=fmt(steps);
+  } catch {
+    return unavailable();
   }
-  walking={handle,timer:setTimeout(()=>{stopWalk();unavailable()},6000)};
-  window.addEventListener('devicemotion',handle);
-  if(page==='dashboard')render();
+  if (request !== motionRequest || document.hidden || day !== localDay() || demo || conflict) return;
+  if (!resuming) rememberSteps(true);
+  let baseline,
+    previousSample = -Infinity,
+    armed = false,
+    last = -Infinity;
+  function handle(e) {
+    if (day !== localDay() || demo || conflict || document.hidden) return stopWalk();
+    const v = e.accelerationIncludingGravity;
+    if (!v || ![v.x, v.y, v.z].every(Number.isFinite)) return;
+    clearTimeout(walking.timer);
+    const g = Math.hypot(v.x, v.y, v.z);
+    // Reject drop/impact spikes and reset the baseline after gaps in sensor data.
+    if (g < 4 || g > 22 || e.timeStamp - previousSample > 1400) {
+      baseline = undefined;
+      armed = false;
+    }
+    previousSample = e.timeStamp;
+    if (g < 4 || g > 22) return;
+    baseline = baseline === undefined ? g : baseline * 0.92 + g * 0.08;
+    const delta = g - baseline;
+    if (delta < 0.45) armed = true;
+    if (!armed || delta < 1.65) return;
+    armed = false;
+    if (e.timeStamp - last < 300) return;
+    last = e.timeStamp;
+    const d = getDay(),
+      steps = (d.steps || 0) + 1;
+    if (steps > 200000) return stopWalk();
+    db.days[day] = { ...d, steps };
+    persist();
+    const count = $('#stepCount');
+    const marker = $('.dayStrip [aria-pressed=true]');
+    if (marker) marker.classList.add('recorded');
+    if (count) {
+      count.textContent = fmt(steps);
+      const bars = $('.walkBars');
+      if (bars) {
+        const values = Array.from({ length: 7 }, (_, i) => getDay(offset(day, i - 6)).steps || 0);
+        const max = Math.max(1, ...values);
+        bars.setAttribute('aria-label', 'Steps over seven days, oldest first: ' + values.join(', '));
+        Array.from(bars.children).forEach((bar, i) => {
+          bar.style.height = Math.max(5, (100 * values[i]) / max) + '%';
+          bar.style.opacity = values[i] ? 1 : 0.22;
+          bar.title = offset(day, i - 6) + ' · ' + values[i];
+        });
+      }
+    }
+  }
+  walking = {
+    handle,
+    timer: setTimeout(() => {
+      stopWalk();
+      unavailable();
+    }, 6000),
+  };
+  window.addEventListener('devicemotion', handle);
+  if (page === 'dashboard') render();
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWalk();else resumeSteps()});
-window.addEventListener('pageshow',resumeSteps);
-dialog.addEventListener('close',resumeSteps);
-window.addEventListener('storage',e=>{
-  if(e.key===autoKey && e.newValue!=='on'){autoSteps=false;stopWalk();}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopWalk();
+  else resumeSteps();
 });
-window.addEventListener('pagehide',stopWalk);
+window.addEventListener('pageshow', resumeSteps);
+dialog.addEventListener('close', resumeSteps);
+window.addEventListener('storage', (e) => {
+  if (e.key === autoKey && e.newValue !== 'on') {
+    autoSteps = false;
+    stopWalk();
+  }
+});
+window.addEventListener('pagehide', stopWalk);
 function stats() {
   const p = db.profile,
     d = getDay(),
@@ -212,11 +269,7 @@ function stats() {
  <circle cx="60" cy="60" r="54" stroke="var(--track)"/><circle cx="60" cy="60" r="54" stroke="url(#arc)" stroke-linecap="round" pathLength="100" stroke-dasharray="${pct(cal, p.kcal)} 100" transform="rotate(-90 60 60)" opacity="${cal ? 1 : 0}"/></svg>
  <div><strong>${fmt(cal)}</strong><small>kcal eaten</small></div></div>
  <div class="calnums"><div><small>Goal</small><b>${fmt(p.kcal)} <em>kcal</em></b></div><div><small>${balance < 0 ? 'Over goal' : 'Remaining'}</small><b>${fmt(Math.abs(balance))} <em>kcal</em></b></div></div></div></section>
- <section class="card macros">${heading('Macros', 'PieChart')}<div class="bars">${[
-   'Protein',
-   'Carbs',
-   'Fat',
- ]
+ <section class="card macros">${heading('Macros', 'PieChart')}<div class="bars">${['Protein', 'Carbs', 'Fat']
    .map((name, i) => {
      const goal = [p.protein, p.carbs, p.fat][i];
      return `<div class="macro"><div class="row"><span>${name}</span><b title="${completion(mac[i], goal)}">${dec(mac[i])} <em>/ ${goal} g</em></b></div><div class="track"><div style="width:${pct(mac[i], goal)}%"></div></div></div>`;
@@ -296,7 +349,7 @@ function progress() {
     sum = totals(logged.flatMap((d) => d.meals));
   return `<div class="split">${chart()}<section class="card">${heading('Last ' + range + ' days', 'CalendarDays')}<div class="summary">
  ${[
-   ['Steps', fmt(days.reduce((n,d)=>n+(d.steps||0),0))],
+   ['Steps', fmt(days.reduce((n, d) => n + (d.steps || 0), 0))],
    ['Workouts completed', days.filter((d) => d.finished).length],
    ['Days with meals', logged.length],
    ['Average calories¹', logged.length ? fmt(sum[0] / logged.length) + ' kcal' : '–'],
@@ -310,7 +363,7 @@ function progress() {
      .filter((d) => db.days[d])
      .map((d) => {
        const a = getDay(d);
-       return `<button class="meal" data-action="day:${d}"><span><b>${dateText(d)}</b><small>${a.finished ? routines[a.routine][0] + ' · ' + clock(a.duration) + ' · ' : ''}${fmt(totals(a.meals)[0])} kcal · ${litres(a.water)} L · ${fmt(a.steps||0)} steps</small></span>${a.weight ? a.weight + ' kg' : ''}${icon('ChevronRight')}</button>`;
+       return `<button class="meal" data-action="day:${d}"><span><b>${dateText(d)}</b><small>${a.finished ? routineFor(a)[0] + ' · ' + clock(a.duration) + ' · ' : ''}${fmt(totals(a.meals)[0])} kcal · ${litres(a.water)} L · ${fmt(a.steps || 0)} steps</small></span>${a.weight ? a.weight + ' kg' : ''}${icon('ChevronRight')}</button>`;
      })
      .join('') || '<p>No entries yet.</p>'
  }</section>`;
@@ -342,7 +395,7 @@ function answer(q) {
     option = combinations(p, Math.max(0, diff), exclude)[0];
   let a =
     'I can check your logged protein, calories, water, workout or snack budget. Which one would you like?';
-  if (/steps?|walking/i.test(q)) a = fmt(d.steps||0) + ' steps logged for ' + dateText(day) + '.';
+  if (/steps?|walking/i.test(q)) a = fmt(d.steps || 0) + ' steps logged for ' + dateText(day) + '.';
   else if (/budget|cheap|snack|afford|rupee|₹/i.test(q))
     a = option
       ? `For about ₹${option.cost}, try ${option.ids.map((i) => foods[i][0] + ' (' + foods[i][1] + ')').join(' and ')}. That adds about ${dec(option.p)} g protein. Adjust prices in Meal Planner.`
@@ -354,12 +407,86 @@ function answer(q) {
   else if (/drink|water|hydra/i.test(q))
     a = `${d.water} ml logged out of ${p.water} ml. ${d.water >= p.water ? 'You reached your goal.' : p.water - d.water + ' ml remaining.'}`;
   else if (/workout|train|gym|exercise/i.test(q))
-    a = `${routines[d.routine][0]} is ${d.finished ? 'complete.' : 'on your plan. Open Workouts to ' + (d.run ? 'resume.' : 'begin or choose another routine.')}`;
+    a = `${routineFor(d)[0]} is ${d.finished ? 'complete.' : 'on your plan. Open Workouts to ' + (d.run ? 'resume.' : 'begin or choose another routine.')}`;
   historyChat.push([q, a]);
   render();
   $('#question input').focus();
   $('.chat').scrollTop = $('.chat').scrollHeight;
 }
+const panels = {
+  workout: 'Workout',
+  steps: 'Steps',
+  nutrition: 'Nutrition & water',
+  meals: 'Recent meals',
+  weight: 'Weight trend',
+};
+function homeScreen() {
+  const p = db.profile;
+  const order = p.layout || Object.keys(panels);
+  const parts = {
+    workout: hero,
+    steps: walkingCard,
+    nutrition: stats,
+    meals: () => mealsCard(true),
+    weight: chart,
+  };
+  const today = localDay();
+  const end = day < offset(today, -6) || day > today ? day : today;
+  const weekButtons = Array.from({ length: 7 }, (_, i) => {
+    const k = offset(end, i - 6),
+      d = getDay(k);
+    const logged = d.meals.length || d.steps || d.water || d.weight || d.finished;
+    return `<button type="button" data-action="day:${k}" aria-label="${dateText(k)}${logged ? ', activity logged' : ''}" aria-pressed="${k === day}" class="${logged ? 'recorded' : ''}"><span>${dateText(k, { weekday: 'short' })}</span><b>${Number(k.slice(-2))}</b></button>`;
+  }).join('');
+  const setup =
+    !demo && !p.setup && p.name === 'You' && day === today
+      ? `<section class="card setup"><div>${heading('Make it yours', 'UserRound')}<small>Choose your goal, food preferences and daily targets.</small></div>
+    <div>${button('profile', 'Set up profile', '', 'primary')}${button('skipSetup', 'Skip', '', 'text')}</div></section>`
+      : '';
+  let cards = '';
+  for (let i = 0; i < order.length; i++) {
+    const key = order[i];
+    if (['meals', 'weight'].includes(key) && ['meals', 'weight'].includes(order[i + 1])) {
+      cards += '<div class="split">' + parts[key]() + parts[order[++i]]() + '</div>';
+    } else cards += parts[key]();
+  }
+  return (
+    `<div class="dayStrip" role="group" aria-label="Journal dates">${weekButtons}</div>` +
+    setup +
+    cards +
+    `<div class="homeTools">${button('layout', 'Customize dashboard', 'SlidersHorizontal', 'secondary')}</div>`
+  );
+}
+function layoutDialog() {
+  const order = db.profile.layout || Object.keys(panels);
+  const all = [...order, ...Object.keys(panels).filter((k) => !order.includes(k))];
+  modal(
+    'Customize dashboard',
+    `<form class="stack" id="layoutForm">
+    <small>Choose which cards to show and move your favorites up. Hidden cards keep their entries. Hiding Steps turns off automatic counting.</small>
+    ${all
+      .map(
+        (
+          key,
+        ) => `<div class="arrange"><label><input type="checkbox" name="widget" value="${key}" ${order.includes(key) ? 'checked' : ''}>${panels[key]}</label>
+      ${tool('earlier', 'Move ' + panels[key] + ' up', 'ChevronDown')}${tool('later', 'Move ' + panels[key] + ' down', 'ChevronDown')}</div>`,
+      )
+      .join('')}
+    <small id="layoutError" role="alert"></small>${submit('Save dashboard')}</form>`,
+  );
+  refreshArrows();
+}
+function refreshArrows() {
+  const rows = document.querySelectorAll('#layoutForm .arrange');
+  rows.forEach((row, i) => {
+    const [up, down] = row.querySelectorAll('button');
+    up.dataset.action = 'earlier:' + i;
+    down.dataset.action = 'later:' + i;
+    up.disabled = i === 0;
+    down.disabled = i === rows.length - 1;
+  });
+}
+
 function render() {
   const p = db.profile,
     h = new Date().getHours(),
@@ -372,7 +499,7 @@ function render() {
       : views[page][0];
   sidebar();
   const body = {
-    dashboard: () => hero() + walkingCard() + stats() + '<div class="split">' + mealsCard(true) + chart() + '</div>',
+    dashboard: homeScreen,
     nutrition: () =>
       stats() +
       mealsCard(false) +
@@ -409,14 +536,16 @@ function goDate(d) {
   render();
   window.scrollTo(0, 0);
 }
+const searchLabels = foods.map((f, i) => (f[0] + ' ' + portions[i][0] + ' ' + f[1]).toLowerCase());
 function foodList(query = '') {
+  const category = $('#category').value;
+  const term = query.trim().toLowerCase();
   const choices = foods
     .map((f, i) => [f, i])
     .filter(([f, i]) => {
-      const category = $('#category').value;
       return (
         (category === 'All categories' || portions[i][0] === category) &&
-        (f[0] + ' ' + portions[i][0] + ' ' + f[1]).toLowerCase().includes(query.trim().toLowerCase()) &&
+        searchLabels[i].includes(term) &&
         allowed(f, db.profile.diet)
       );
     });
@@ -454,8 +583,9 @@ function preview() {
 function profileForm() {
   const p = db.profile;
   modal(
-    'Profile & targets',
-    `<form class="stack" id="profileForm"><label>Name<input required maxlength="32" name="name" pattern=".*\\S.*" value="${esc(p.name)}"></label>
+    p.setup || demo || p.name !== 'You' ? 'Profile & targets' : 'Set up your journal',
+    `<form class="stack" id="profileForm"><label>Name<input required maxlength="32" name="name" pattern=".*\\S.*" placeholder="Your name" value="${esc(p.name === 'You' && !p.setup ? '' : p.name)}"></label>
+ ${!demo && !p.setup && !getDay(localDay()).weight ? field('firstWeight', 'Weight today in kg (optional)', '', 1, 500, 0.1, false) : ''}
  <div class="pair">${field('age', 'Age (optional)', p.age, 1, 120, 1, false)}${field('height', 'Height in cm (optional)', p.height, 60, 260, 0.1, false)}
  ${select('goal', 'Goal', ['Build muscle', 'Maintain weight', 'Improve fitness', 'Lose fat'], p.goal)}
  ${select('activity', 'Activity', ['Light', 'Moderate', 'Active', 'Very active'], p.activity)}</div>
@@ -478,6 +608,36 @@ function act(action) {
     d = getDay(),
     p = db.profile;
   switch (a) {
+    case 'layout':
+      layoutDialog();
+      break;
+    case 'earlier':
+    case 'later': {
+      const row = document.querySelectorAll('#layoutForm .arrange')[i];
+      if (a === 'earlier' && row.previousElementSibling?.matches('.arrange'))
+        row.previousElementSibling.before(row);
+      if (a === 'later' && row.nextElementSibling?.matches('.arrange')) row.nextElementSibling.after(row);
+      refreshArrows();
+      break;
+    }
+    case 'skipSetup':
+      db.profile.setup = true;
+      persist();
+      render();
+      break;
+    case 'buildRoutine':
+      editRoutine();
+      break;
+    case 'copyRoutine':
+      editRoutine(true);
+      break;
+    case 'addMove':
+      appendMove([0, 3, 10]);
+      break;
+    case 'removeMove':
+      document.querySelectorAll('.moveRow')[i].remove();
+      numberMoves();
+      break;
     case 'close':
       dialog.close();
       break;
@@ -539,7 +699,7 @@ function act(action) {
         'Log entry',
         `<div class="stack"><small>${dateText(day)}</small>${[
           ['food', 'Food', 'Utensils'],
-          ['steps','Steps','Activity'],
+          ['steps', 'Steps', 'Activity'],
           ['water', 'Water', 'Droplets'],
           ['weight', 'Weight', 'Scale'],
           ['choose', 'Workout', 'Dumbbell'],
@@ -553,11 +713,18 @@ function act(action) {
       update({ water: Math.max(0, Math.min(20000, d.water + (a === 'more' ? 250 : -250))) });
       break;
     case 'walk':
-      if (autoSteps) { rememberSteps(false); stopWalk(); render(); } else startWalk();
+      if (autoSteps) {
+        rememberSteps(false);
+        stopWalk();
+        render();
+      } else startWalk();
       break;
     case 'steps':
       stopWalk();
-      modal('Daily steps', `<form class="stack" id="stepsForm">${field('steps','Total steps · '+dateText(day),d.steps||0,0,200000)}<small>Enter your total from Health or another tracker. This replaces the count for this date.</small>${submit('Save total')}</form>`);
+      modal(
+        'Daily steps',
+        `<form class="stack" id="stepsForm">${field('steps', 'Total steps · ' + dateText(day), d.steps || 0, 0, 200000)}<small>Enter your total from Health or another tracker. This replaces the count for this date.</small>${submit('Save total')}</form>`,
+      );
       break;
     case 'water':
       modal(
@@ -654,7 +821,7 @@ function act(action) {
       modal('Select workout', routineList());
       break;
     case 'routine':
-      if (i === d.routine) {
+      if (i === d.routine && !d.plan) {
         session();
         break;
       }
@@ -669,7 +836,7 @@ function act(action) {
       break;
     case 'replace':
       update(
-        { routine: i, run: null, finished: false, duration: null, completedSets: null },
+        { routine: i, plan: null, run: null, finished: false, duration: null, completedSets: null },
         'Workout selected',
       );
       dialog.close();
@@ -721,6 +888,30 @@ document.addEventListener('submit', (e) => {
   const o = Object.fromEntries(new FormData(e.target)),
     d = getDay();
   switch (e.target.id) {
+    case 'routineForm': {
+      if (d.run || d.finished) return;
+      const plan = [...e.target.querySelectorAll('.moveRow')].map((row) => [
+        row.querySelector('select').selectedIndex,
+        ...Array.from(row.querySelectorAll('input'), (x) => +x.value),
+      ]);
+      update({ plan }, 'Workout saved');
+      break;
+    }
+    case 'layoutForm': {
+      const chosen = new FormData(e.target).getAll('widget');
+      if (!chosen.length) {
+        $('#layoutError').textContent = 'Choose at least one card.';
+        return;
+      }
+      if (!chosen.includes('steps') && autoSteps && !demo) {
+        rememberSteps(false);
+        stopWalk();
+      }
+      db.profile.layout = chosen;
+      persist('Dashboard updated');
+      render();
+      break;
+    }
     case 'erase':
       if (o.confirm === 'CLEAR' && readyToChange()) loadBook({ ...db, days: {}, legacyExamples: false });
       return;
@@ -741,6 +932,10 @@ document.addEventListener('submit', (e) => {
         f.reportValidity();
         return;
       }
+      if (o.firstWeight && !getDay(localDay()).weight)
+        db.days[localDay()] = { ...getDay(localDay()), weight: +o.firstWeight };
+      delete o.firstWeight;
+      o.setup = true;
       o.name = o.name.trim();
       for (const k of ['age', 'height', 'kcal', 'protein', 'carbs', 'fat', 'water', 'budget'])
         if (o[k] !== '') o[k] = Number(o[k]);
@@ -774,8 +969,8 @@ document.addEventListener('submit', (e) => {
       update({ weight: +o.weight }, 'Weight saved');
       break;
     case 'stepsForm':
-      if (!Number.isInteger(+o.steps) || +o.steps<0 || +o.steps>200000) return;
-      update({steps:+o.steps},'Steps saved');
+      if (!Number.isInteger(+o.steps) || +o.steps < 0 || +o.steps > 200000) return;
+      update({ steps: +o.steps }, 'Steps saved');
       break;
     case 'waterForm':
       update({ water: +o.water }, 'Water saved');

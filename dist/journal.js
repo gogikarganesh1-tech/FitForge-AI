@@ -19,6 +19,11 @@ function decode(value) {
   const p = obj(raw.profile),
     q = out.profile;
   q.name = str(p.name, 32).trim();
+  if (p.setup !== undefined) q.setup = one(p.setup, [true, false]);
+  if (p.layout !== undefined) {
+    q.layout = list(p.layout).map((x) => one(x, ['workout', 'steps', 'nutrition', 'meals', 'weight']));
+    if (!q.layout.length || new Set(q.layout).size !== q.layout.length) fail();
+  }
   q.diet = one(p.diet, ['All foods', 'Vegetarian', 'Vegetarian + eggs']);
   q.goal = one(p.goal, ['Build muscle', 'Improve fitness', 'Maintain weight', 'Lose fat']);
   q.activity = one(p.activity ?? 'Moderate', ['Light', 'Moderate', 'Active', 'Very active']);
@@ -33,7 +38,7 @@ function decode(value) {
     q[key] = num(p[key], key === 'budget' ? 0 : 1, max);
   q.age = p.age === '' ? '' : num(p.age, 1, 120);
   q.height = p.height === '' ? '' : num(p.height, 60, 260);
-  if (![27, foods.length].includes(list(p.prices).length)) fail();
+  if (![27, 160, foods.length].includes(list(p.prices).length)) fail();
   p.prices.forEach((v, i) => (q.prices[i] = num(v, 0, 5000)));
   out.exclude = list(raw.exclude ?? []).map((x) => idx(x, foods.length));
   out.dayLimit = num(raw.dayLimit ?? 200);
@@ -57,7 +62,14 @@ function decode(value) {
       }
       return r;
     });
-    const size = routines[d.routine][4].length;
+    if (v.plan != null) {
+      if (!list(v.plan).length || v.plan.length > 12) fail();
+      d.plan = v.plan.map((row) => {
+        if (list(row).length !== 3 || !row.every(Number.isInteger)) fail();
+        return [idx(row[0], exerciseLibrary.length), idx(row[1] - 1, 10) + 1, idx(row[2] - 1, 999) + 1];
+      });
+    }
+    const size = d.plan?.length ?? routines[d.routine][4].length;
     function sets(a) {
       if (a == null) return [];
       if (list(a).length > size) fail();
@@ -107,6 +119,24 @@ function warning(reason = '') {
     ? `<span>${esc(reason)}</span>${button('download', 'Export', 'Download', 'text')}${conflict ? button('reopen', 'Reload saved', '', 'text') : button('retry', 'Retry', 'RefreshCw', 'text')}`
     : '';
 }
+function commitLocal(text) {
+  const existing = localStorage.getItem(key);
+  if (existing !== baseText && existing !== text) {
+    conflict = true;
+    throw Error('Conflict');
+  }
+  localStorage.setItem(key, text);
+  baseText = text;
+}
+// The browser may cancel a pending Web Lock when the page is unloaded.
+window.addEventListener('pagehide', () => {
+  if (backend || demo || conflict || !unsent) return;
+  try {
+    commitLocal(unsent.text);
+  } catch {
+    /* The normal save path reports failures. */
+  }
+});
 async function saveSnapshot(text) {
   if (demo) {
     sessionStorage.setItem(demoKey, text);
@@ -137,15 +167,9 @@ async function saveSnapshot(text) {
       clearTimeout(alarm);
     }
   } else {
-    function commit() {
-      const existing = localStorage.getItem(key);
-      if (existing !== baseText && existing !== text) {
-        conflict = true;
-        throw Error('Conflict');
-      }
-      localStorage.setItem(key, text);
-      baseText = text;
-    }
+    const commit = () => {
+      if (unsent?.text === text) commitLocal(text);
+    };
     if (navigator.locks) await navigator.locks.request('fitforge-write', commit);
     else commit();
   }
@@ -233,7 +257,7 @@ async function readBackup(file) {
     restoreCandidate = null;
     modal(
       'Cannot import',
-      `<p>Select a valid FitForge 1.0 or 1.1 JSON file under 4 MB. No entries changed.</p>${button('settings', 'Back to settings')}`,
+      `<p>Select a valid FitForge AI JSON file under 4 MB. No entries changed.</p>${button('settings', 'Back to settings')}`,
     );
   }
 }

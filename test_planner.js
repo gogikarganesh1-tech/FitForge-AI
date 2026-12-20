@@ -55,7 +55,7 @@ test('Daily rollover and demo', () => {
   assert.equal(Object.keys(sample().days).length, 7);
 });
 test('All catalogue entries have positive energy and nonnegative macros and valid prices', () => {
-  assert.equal(foods.length, 160);
+  assert.equal(foods.length, 180);
   for (const row of foods) {
     assert.ok(row[2] > 0);
     assert.ok(row.slice(3, 7).every((n) => Number.isFinite(n) && n >= 0));

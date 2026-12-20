@@ -22,13 +22,10 @@ function series(move) {
           : 'reps',
   };
 }
-function normalizedSets(id, r) {
-  return routines[id][4].map((move, i) => {
+function normalizedSets(moves, r) {
+  return moves.map((move, i) => {
     const { count, target } = series(move);
-    return Array.from(
-      { length: count },
-      (_, j) => r.sets?.[i]?.[j] ?? (r.done.includes(i) ? target : null),
-    );
+    return Array.from({ length: count }, (_, j) => r.sets?.[i]?.[j] ?? (r.done.includes(i) ? target : null));
   });
 }
 function tick() {
@@ -41,6 +38,7 @@ function tick() {
 function workouts() {
   return (
     hero() +
+    workoutTools() +
     `<section class="card"><div class="row wrap">${heading('Routine library', 'Dumbbell')}<div class="filters">${select('place', 'Location', ['Everywhere', 'Home', 'Gym'], gymFilter)}${select('level', 'Difficulty', ['All levels', 'Beginner', 'Intermediate'], levelFilter)}</div></div><div class="routineGrid">${
       routines
         .map(([name, time, level, place, moves], i) => {
@@ -49,7 +47,7 @@ function workouts() {
             (levelFilter !== 'All levels' && level !== levelFilter)
           )
             return '';
-          return `<button class="routine" data-action="details:${i}"><img loading="lazy" src="${images[i]}" alt=""><span><small>${place} · ${level}</small><b>${name}</b><small>${time} min · ${moves.length} exercises ${i === getDay().routine ? '· Selected' : ''}</small></span></button>`;
+          return `<button class="routine" data-action="details:${i}"><img loading="lazy" src="${images[i]}" alt=""><span><small>${place} · ${level}</small><b>${name}</b><small>${time} min · ${moves.length} exercises ${!getDay().plan && i === getDay().routine ? '· Selected' : ''}</small></span></button>`;
         })
         .join('') || '<p>No routines match both filters. Try a different location or difficulty.</p>'
     }</div></section>` +
@@ -65,7 +63,7 @@ function workHistory() {
     dates
       .map((k) => {
         const d = getDay(k);
-        return `<button class="meal" data-action="inspect:${k}"><span>${routines[d.routine][0]}<small>${dateText(k)} · ${d.finished ? 'Complete' : 'In progress'}</small></span>${d.finished ? clock(d.duration) : 'Resume'}${icon('ChevronRight', 17)}</button>`;
+        return `<button class="meal" data-action="inspect:${k}"><span>${routineFor(d)[0]}<small>${dateText(k)} · ${d.finished ? 'Complete' : 'In progress'}</small></span>${d.finished ? clock(d.duration) : 'Resume'}${icon('ChevronRight', 17)}</button>`;
       })
       .join('') || '<p>Start a workout to see it here.</p>'
   }</section>`;
@@ -74,14 +72,13 @@ function details(i) {
   const [name, time, level, place, moves] = routines[i];
   modal(
     name,
-    `<img class="sessionPic" src="${images[i]}" alt=""><p>${place} · ${level} · ${time} min</p>${moves.map(([a, b]) => `<div class="row detailLine">${a}<small>${b}</small></div>`).join('')}${button('routine:' + i, i === getDay().routine ? (getDay().finished ? 'View summary' : getDay().run ? 'Resume workout' : 'Start workout') : 'Select for ' + dateText(day, { month: 'short', day: 'numeric' }), 'Dumbbell', 'primary wide')}`,
+    `<img class="sessionPic" src="${images[i]}" alt=""><p>${place} · ${level} · ${time} min</p>${moves.map(([a, b]) => `<div class="row detailLine">${a}<small>${b}</small></div>`).join('')}${button('routine:' + i, !getDay().plan && i === getDay().routine ? (getDay().finished ? 'View summary' : getDay().run ? 'Resume workout' : 'Start workout') : 'Select for ' + dateText(day, { month: 'short', day: 'numeric' }), 'Dumbbell', 'primary wide')}`,
   );
 }
 function session() {
   const d = getDay(),
-    [name, , , , moves] = routines[d.routine];
-  if (!d.run && !d.finished)
-    update({ run: { start: Date.now(), elapsed: 0, rest: 0, done: [], sets: [] } });
+    [name, , , , moves] = routineFor(d);
+  if (!d.run && !d.finished) update({ run: { start: Date.now(), elapsed: 0, rest: 0, done: [], sets: [] } });
   const r = getDay().run;
   clearInterval(sessionTimer);
   if (d.finished) {
@@ -91,7 +88,7 @@ function session() {
     );
     return;
   }
-  r.sets = normalizedSets(d.routine, r);
+  r.sets = normalizedSets(moves, r);
   modal(
     name,
     `<div class="stack">
@@ -117,7 +114,7 @@ function setChange(el) {
     check = $(`[data-set="${k}"]`);
   if (!r) return;
   if (!input.value || !input.validity.valid) {
-    input.value = r.sets[i][j] ?? series(routines[getDay().routine][4][i]).target;
+    input.value = r.sets[i][j] ?? series(routineFor(getDay())[4][i]).target;
     check.checked = !!r.sets[i][j];
     return;
   }
@@ -151,7 +148,7 @@ function trainingAction(a, arg) {
         run: {
           start: null,
           elapsed: d.duration ?? 0,
-          done: routines[d.routine][4].map((_, i) => i),
+          done: routineFor(d)[4].map((_, i) => i),
           sets: d.completedSets || [],
           rest: 0,
         },
@@ -172,7 +169,7 @@ function trainingAction(a, arg) {
       tick();
       break;
     case 'finish':
-      if (r && r.done.length === routines[d.routine][4].length) {
+      if (r && r.done.length === routineFor(d)[4].length) {
         update(
           { finished: true, duration: elapsed(r), completedSets: r.sets, run: null },
           'Workout complete',
@@ -181,4 +178,79 @@ function trainingAction(a, arg) {
       }
       break;
   }
+}
+
+// These numeric exercise IDs are persisted. Add new movements at the end only.
+const exerciseLibrary = routines.flatMap((r) => r[4]);
+function routineFor(d) {
+  if (!d.plan) return routines[d.routine];
+  let seconds = 0;
+  const moves = d.plan.map(([id, sets, target]) => {
+    const original = exerciseLibrary[id];
+    const unit = series(original).unit;
+    const suffix = { reps: '', 'reps/side': ' per side', sec: ' sec', min: ' min' }[unit];
+    seconds += sets * (target * { reps: 3, 'reps/side': 6, sec: 1, min: 60 }[unit] + 60);
+    return [original[0], sets + ' × ' + target + suffix];
+  });
+  return ['My workout', Math.max(1, Math.ceil((seconds - 60) / 60)), 'Custom', '', moves];
+}
+function lastPlan() {
+  const date = Object.keys(db.days)
+    .filter((k) => k !== day && db.days[k].plan)
+    .sort()
+    .pop();
+  return date && db.days[date].plan;
+}
+function workoutTools() {
+  const d = getDay();
+  if (d.run || d.finished) return '';
+  return `<div class="buildTools">${button('buildRoutine', d.plan ? 'Edit workout' : 'Build workout', 'SlidersHorizontal', 'secondary')}${lastPlan() ? button('copyRoutine', 'Reuse last', 'History', 'text') : ''}</div>`;
+}
+function editRoutine(copy = false) {
+  const d = getDay();
+  if (d.run || d.finished) return;
+  const rows = copy ? lastPlan() : d.plan;
+  modal(
+    'My workout',
+    `<form id="routineForm" class="stack">
+    <small>${dateText(day)} · Choose up to 12 exercises. Changes apply only to this date.</small>
+    <div id="moves" class="stack"></div>
+    ${button('addMove', 'Add exercise', 'Plus', 'secondary')}${submit('Save workout')}</form>`,
+  );
+  (rows || [[0, 3, 10]]).forEach((row) => appendMove(row, false));
+}
+function appendMove([index, count, target], scroll = true) {
+  const list = $('#moves');
+  if (list.children.length >= 12) return;
+  const row = document.createElement('div');
+  row.className = 'moveRow';
+  row.innerHTML =
+    select(
+      'exercise',
+      'Exercise',
+      exerciseLibrary.map((m) => m[0]),
+      exerciseLibrary[index][0],
+    ) +
+    `<div class="moveTargets">${field('sets', 'Sets', count, 1, 10)}${field('target', series(exerciseLibrary[index]).unit, target, 1, 999)}${tool('removeMove', 'Remove exercise', 'Trash2')}</div>`;
+  row.querySelector('select').onchange = (e) => {
+    const spec = series(exerciseLibrary[e.target.selectedIndex]);
+    row.querySelector('[name=sets]').value = spec.count;
+    const input = row.querySelector('[name=target]');
+    input.value = spec.target;
+    input.parentElement.firstChild.textContent = spec.unit;
+  };
+  list.append(row);
+  numberMoves();
+  if (scroll) row.scrollIntoView({ block: 'nearest' });
+}
+function numberMoves() {
+  const rows = document.querySelectorAll('.moveRow');
+  rows.forEach((row, i) => {
+    const remove = row.querySelector('button');
+    remove.dataset.action = 'removeMove:' + i;
+    remove.disabled = rows.length === 1;
+    remove.setAttribute('aria-label', 'Remove exercise ' + (i + 1));
+    row.querySelector('label').firstChild.textContent = 'Exercise ' + (i + 1);
+  });
+  $('button[data-action=addMove]').disabled = rows.length === 12;
 }

@@ -1040,51 +1040,131 @@ dialog .clockbar {
 /* Adaptive system type and grouped surfaces */
 body {
   font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --bg:#08080a;
-  --side:#18181bd9;
-  --panel:linear-gradient(135deg,#202024,#19191d);
-  --border:#ffffff10;
-  --muted:#aaaab3;
-  --mint:#54dfb4;
-  --shadow:0 4px 18px #0001;
-  background:var(--bg);
+  --bg: #08080a;
+  --side: #18181bd9;
+  --panel: linear-gradient(135deg, #202024, #19191d);
+  --border: #ffffff10;
+  --muted: #aaaab3;
+  --mint: #54dfb4;
+  --shadow: 0 4px 18px #0001;
+  background: var(--bg);
 }
 body.light {
-  --bg:#f2f2f7;
-  --panel:#fff;
-  --side:#ffffffdc;
-  --border:#1010200a;
-  --muted:#60606a;
-  --shadow:0 4px 18px #20203008;
-  background:var(--bg);
+  --bg: #f2f2f7;
+  --panel: #fff;
+  --side: #ffffffdc;
+  --border: #1010200a;
+  --muted: #60606a;
+  --shadow: 0 4px 18px #20203008;
+  background: var(--bg);
 }
-body h1 {letter-spacing:-.045em;font-weight:740}
-body h2 {letter-spacing:-.025em;font-weight:640}
-body .card,body .hero,body dialog {border-radius:24px}
-body .primary, body .secondary {border-radius:18px;min-height:44px}
-body .card b,body .litres,.walking strong {font-variant-numeric:tabular-nums}
-.walking {display:grid;align-items:center;grid-template-columns:1fr auto;gap:12px 32px;margin-top:var(--gap)}
-.walkHead,.walkActions,.walkBars {display:flex;align-items:center;gap:10px}
-.walkHead {justify-content:space-between}
-.walkHead h2 {margin:0;color:var(--mint)}
-.walkHead strong {display:block;font-size:2.25rem;line-height:1.2;letter-spacing:-.055em;margin-top:7px}
-.walkBars {align-items:end;gap:5px;height:56px;width:38%;max-width:180px}
-.walkBars i {flex:1;border-radius:12px;background:var(--mint)}
-.walking small {grid-column:1/-1;color:var(--muted)}
-.walkActions button {flex:1;white-space:nowrap}
-@media(max-width:900px){
-  .walking {grid-template-columns:1fr}
-  .walkActions button {font-size:.91rem;padding-inline:7px}
-  body nav {background:var(--side);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);border-radius:26px}
-  body nav a[aria-current] {border-radius:19px}
-  body input,body select,body textarea {font-size:16px}
-  body main {padding-bottom:calc(115px + env(safe-area-inset-bottom))}
+body h1 {
+  letter-spacing: -0.045em;
+  font-weight: 740;
 }
-@media(max-width:360px){.walkActions{flex-wrap:wrap}}
+body h2 {
+  letter-spacing: -0.025em;
+  font-weight: 640;
+}
+body .card,
+body .hero,
+body dialog {
+  border-radius: 24px;
+}
+body .primary,
+body .secondary {
+  border-radius: 18px;
+  min-height: 44px;
+}
+body .card b,
+body .litres,
+.walking strong {
+  font-variant-numeric: tabular-nums;
+}
+.walking {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto;
+  gap: 12px 32px;
+  margin-top: var(--gap);
+}
+.walkHead,
+.walkActions,
+.walkBars {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.walkHead {
+  justify-content: space-between;
+}
+.walkHead h2 {
+  margin: 0;
+  color: var(--mint);
+}
+.walkHead strong {
+  display: block;
+  font-size: 2.25rem;
+  line-height: 1.2;
+  letter-spacing: -0.055em;
+  margin-top: 7px;
+}
+.walkBars {
+  align-items: end;
+  gap: 5px;
+  height: 56px;
+  width: 38%;
+  max-width: 180px;
+}
+.walkBars i {
+  flex: 1;
+  border-radius: 12px;
+  background: var(--mint);
+}
+.walking small {
+  grid-column: 1/-1;
+  color: var(--muted);
+}
+.walkActions button {
+  flex: 1;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .walking {
+    grid-template-columns: 1fr;
+  }
+  .walkActions button {
+    font-size: 0.91rem;
+    padding-inline: 7px;
+  }
+  body nav {
+    background: var(--side);
+    -webkit-backdrop-filter: blur(26px) saturate(170%);
+    backdrop-filter: blur(26px) saturate(170%);
+    border-radius: 26px;
+  }
+  body nav a[aria-current] {
+    border-radius: 19px;
+  }
+  body input,
+  body select,
+  body textarea {
+    font-size: 16px;
+  }
+  body main {
+    padding-bottom: calc(115px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 360px) {
+  .walkActions {
+    flex-wrap: wrap;
+  }
+}
 
 /* Liquid glass surfaces */
 body {
-  --sky: radial-gradient(ellipse at 14% 12%, #482c87, transparent 53%),
+  --sky:
+    radial-gradient(ellipse at 14% 12%, #482c87, transparent 53%),
     radial-gradient(ellipse at 95% 62%, #114c64, transparent 53%),
     radial-gradient(ellipse at 36% 105%, #382155, transparent 49%), #080e20;
   --pane: #121629a8;
@@ -1098,7 +1178,8 @@ body {
   --surface: #1b2036;
 }
 body.light {
-  --sky: radial-gradient(ellipse at 12% 9%, #c6b7ff, transparent 54%),
+  --sky:
+    radial-gradient(ellipse at 12% 9%, #c6b7ff, transparent 54%),
     radial-gradient(ellipse at 95% 60%, #99def4, transparent 54%),
     radial-gradient(ellipse at 32% 100%, #f7d5ed, transparent 52%), #edf2ff;
   --pane: #ffffffac;
@@ -1111,123 +1192,447 @@ body.light {
   --purple: #5329af;
   --surface: #f7f8ff;
 }
-body, body.light {
-  --shine: linear-gradient(135deg,var(--wash),transparent 43%,transparent 72%,var(--wash));
+body,
+body.light {
+  --shine: linear-gradient(135deg, var(--wash), transparent 43%, transparent 72%, var(--wash));
   --edge: inset 0 1px 1px var(--glint), inset 0 -1px 1px #ffffff12, 0 12px 32px #0a113017;
   background: var(--sky) fixed;
 }
-body .card, body dialog, body nav, body .hero {
+body .card,
+body dialog,
+body nav,
+body .hero {
   box-shadow: var(--edge);
   border: 1px solid var(--rim);
   border-radius: 28px;
 }
-body .card {background: var(--shine),var(--pane)}
-body .card.water {background:linear-gradient(160deg,transparent 15%,#289dff22),var(--shine),var(--pane)}
-body .card.walking {background:linear-gradient(110deg,#34dab313,transparent 60%),var(--shine),var(--pane)}
-body nav, body dialog {background:var(--shine),var(--dock)}
-body .card,body nav,body dialog {
+body .card {
+  background: var(--shine), var(--pane);
+}
+body .card.water {
+  background: linear-gradient(160deg, transparent 15%, #289dff22), var(--shine), var(--pane);
+}
+body .card.walking {
+  background: linear-gradient(110deg, #34dab313, transparent 60%), var(--shine), var(--pane);
+}
+body nav,
+body dialog {
+  background: var(--shine), var(--dock);
+}
+body .card,
+body nav,
+body dialog {
   -webkit-backdrop-filter: blur(22px) saturate(145%);
   backdrop-filter: blur(22px) saturate(145%);
 }
-body dialog::backdrop {background:#05081a70;backdrop-filter:blur(6px)}
-body nav a[aria-current],body .secondary,body .addWater {
-  background:var(--shine),var(--wash);
-  box-shadow:inset 0 0 0 1px var(--rim),inset 0 1px 1px var(--glint);
-  border-radius:999px;
+body dialog::backdrop {
+  background: #05081a70;
+  backdrop-filter: blur(6px);
 }
-body nav a[aria-current] {background:var(--shine),var(--lens);color:var(--purple)}
+body nav a[aria-current],
+body .secondary,
+body .addWater {
+  background: var(--shine), var(--wash);
+  box-shadow:
+    inset 0 0 0 1px var(--rim),
+    inset 0 1px 1px var(--glint);
+  border-radius: 999px;
+}
+body nav a[aria-current] {
+  background: var(--shine), var(--lens);
+  color: var(--purple);
+}
 body .primary {
-  background:linear-gradient(175deg,#ffffff29,transparent 48%),linear-gradient(112deg,#7141df,#4932c6);
-  box-shadow:inset 0 1px 2px #ffffff9c,inset 0 -2px 4px #30069266,0 5px 15px #4526bc40;
-  border-radius:999px;color:white;
+  background: linear-gradient(175deg, #ffffff29, transparent 48%), linear-gradient(112deg, #7141df, #4932c6);
+  box-shadow:
+    inset 0 1px 2px #ffffff9c,
+    inset 0 -2px 4px #30069266,
+    0 5px 15px #4526bc40;
+  border-radius: 999px;
+  color: white;
 }
-body .hero .secondary {color:white;background:#171833aa}
-body :focus-visible {outline:3px solid var(--blue);outline-offset:3px}
-@media(min-width:761px){
-  body aside {background:var(--dock)}
-  body nav {padding:8px;border-radius:25px;background:var(--wash)}
-  body nav a[aria-current]:before {display:none}
+body .hero .secondary {
+  color: white;
+  background: #171833aa;
 }
-@media(max-width:760px){
-  body nav {border-radius:32px;padding:6px;box-shadow:var(--edge),0 5px 18px #05082430}
-  body nav a {min-width:0;flex:1;border-radius:26px}
-  body .card {border-radius:24px}
+body :focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
 }
-@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
-  body,body.light {--pane:var(--surface);--dock:var(--surface);--sky:var(--bg)}
-  body .card,body nav,body dialog {-webkit-backdrop-filter:none;backdrop-filter:none}
+@media (min-width: 761px) {
+  body aside {
+    background: var(--dock);
+  }
+  body nav {
+    padding: 8px;
+    border-radius: 25px;
+    background: var(--wash);
+  }
+  body nav a[aria-current]:before {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  body nav {
+    border-radius: 32px;
+    padding: 6px;
+    box-shadow:
+      var(--edge),
+      0 5px 18px #05082430;
+  }
+  body nav a {
+    min-width: 0;
+    flex: 1;
+    border-radius: 26px;
+  }
+  body .card {
+    border-radius: 24px;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  body,
+  body.light {
+    --pane: var(--surface);
+    --dock: var(--surface);
+    --sky: var(--bg);
+  }
+  body .card,
+  body nav,
+  body dialog {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
-body .actions .secondary.date {padding-inline:12px}
-body .card.walking {margin-top:0}
+body .actions .secondary.date {
+  padding-inline: 12px;
+}
+body .card.walking {
+  margin-top: 0;
+}
 
 /* A single viewport-sized backdrop avoids repeating the sky on short pages. */
-@media(max-width:760px) {
-  html {scroll-padding-block:16px calc(110px + env(safe-area-inset-bottom))}
-  body, body.light {
-    min-height:100vh;
-    min-height:100dvh;
-    isolation:isolate;
-    background:var(--bg);
-    --polish: inset 0 1px 0 var(--glint),inset 1px 0 1px #ffffff0d,
-      inset 0 -1px 0 #ffffff18,0 10px 26px #070d2412;
+@media (max-width: 760px) {
+  html {
+    scroll-padding-block: 16px calc(110px + env(safe-area-inset-bottom));
+  }
+  body,
+  body.light {
+    min-height: 100vh;
+    min-height: 100dvh;
+    isolation: isolate;
+    background: var(--bg);
+    --polish:
+      inset 0 1px 0 var(--glint), inset 1px 0 1px #ffffff0d, inset 0 -1px 0 #ffffff18, 0 10px 26px #070d2412;
   }
   body::before {
-    content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
-    background:var(--sky);background-repeat:no-repeat;background-size:cover;
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    background: var(--sky);
+    background-repeat: no-repeat;
+    background-size: cover;
   }
   body:not(.light) {
-    --pane:#11172c99;
-    --dock:#10162ad9;
-    --sky:radial-gradient(ellipse 90% 50% at 0 5%,#513493,transparent),
-      radial-gradient(ellipse 85% 42% at 105% 58%,#0a576a,transparent),
-      radial-gradient(ellipse 84% 50% at 0 94%,#322367,transparent),#090e20;
+    --pane: #11172c99;
+    --dock: #10162ad9;
+    --sky:
+      radial-gradient(ellipse 90% 50% at 0 5%, #513493, transparent),
+      radial-gradient(ellipse 85% 42% at 105% 58%, #0a576a, transparent),
+      radial-gradient(ellipse 84% 50% at 0 94%, #322367, transparent), #090e20;
   }
-  body .top .context:not(:has(button)),body .coach>h2:first-child {display:none}
-  body .top {gap:14px}
-  body .top h1 {font-size:clamp(1.58rem,7.4vw,2rem);line-height:1.14;text-wrap:balance}
-  body .top .actions button {min-height:44px}
+  body .top .context:not(:has(button)),
+  body .coach > h2:first-child {
+    display: none;
+  }
+  body .top {
+    gap: 14px;
+  }
+  body .top h1 {
+    font-size: clamp(1.58rem, 7.4vw, 2rem);
+    line-height: 1.14;
+    text-wrap: balance;
+  }
+  body .top .actions button {
+    min-height: 44px;
+  }
   body .mobileTools {
-    gap:0; padding:1px; border:1px solid var(--rim); border-radius:999px;
-    background:var(--shine),var(--wash);box-shadow:var(--polish);
+    gap: 0;
+    padding: 1px;
+    border: 1px solid var(--rim);
+    border-radius: 999px;
+    background: var(--shine), var(--wash);
+    box-shadow: var(--polish);
   }
-  body .mobileTools :is(.tool,.profile) {
-    display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;
+  body .mobileTools :is(.tool, .profile) {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
   }
-  body .mobileTools .profile b {margin:0;box-shadow:inset 0 1px 2px #ffffff80}
-  body .mobileTools .sample {display:none}
-  body .card,body dialog,body .hero {
-    border-radius:26px;box-shadow:var(--polish);
-    border-top-color:var(--glint);
+  body .mobileTools .profile b {
+    margin: 0;
+    box-shadow: inset 0 1px 2px #ffffff80;
   }
-  body .card {background-image:linear-gradient(145deg,var(--wash),transparent 38%,transparent 72%,#ffffff06)}
-  body .card.walking {background-image:linear-gradient(120deg,#3de7c018,transparent 55%,#ffffff08)}
-  body .card.water {background-image:linear-gradient(160deg,var(--wash),transparent 45%,#289dff22)}
+  body .mobileTools .sample {
+    display: none;
+  }
+  body .card,
+  body dialog,
+  body .hero {
+    border-radius: 26px;
+    box-shadow: var(--polish);
+    border-top-color: var(--glint);
+  }
+  body .card {
+    background-image: linear-gradient(145deg, var(--wash), transparent 38%, transparent 72%, #ffffff06);
+  }
+  body .card.walking {
+    background-image: linear-gradient(120deg, #3de7c018, transparent 55%, #ffffff08);
+  }
+  body .card.water {
+    background-image: linear-gradient(160deg, var(--wash), transparent 45%, #289dff22);
+  }
   body nav {
-    padding:6px 5px;border-radius:38px;
-    box-shadow:inset 0 1px 2px var(--glint),inset 0 -1px 2px var(--rim),0 8px 24px #04092038;
-    -webkit-backdrop-filter:blur(28px) saturate(175%);backdrop-filter:blur(28px) saturate(175%);
+    padding: 6px 5px;
+    border-radius: 38px;
+    box-shadow:
+      inset 0 1px 2px var(--glint),
+      inset 0 -1px 2px var(--rim),
+      0 8px 24px #04092038;
+    -webkit-backdrop-filter: blur(28px) saturate(175%);
+    backdrop-filter: blur(28px) saturate(175%);
   }
-  body nav a {min-height:49px;gap:3px}
+  body nav a {
+    min-height: 49px;
+    gap: 3px;
+  }
   body nav a[aria-current] {
-    background:linear-gradient(160deg,var(--glint),transparent 60%),var(--lens);
-    box-shadow:inset 0 1px 1px var(--glint),inset 0 0 0 1px var(--rim),0 2px 6px #19194716;
+    background: linear-gradient(160deg, var(--glint), transparent 60%), var(--lens);
+    box-shadow:
+      inset 0 1px 1px var(--glint),
+      inset 0 0 0 1px var(--rim),
+      0 2px 6px #19194716;
   }
-  body .walkActions button,body .waterbtns button {min-height:44px}
-  body .waterbtns .tool {min-width:44px}
-  body dialog::backdrop {background:#07091d70}
-  body .card small {line-height:1.45}
-  @media(prefers-reduced-motion:no-preference){
-    body :is(.mobileTools button,nav a,.primary,.secondary) {transition:transform .18s ease-out,box-shadow .2s}
-    body :is(.mobileTools button,nav a,.primary,.secondary):active {transform:scale(.96)}
+  body .walkActions button,
+  body .waterbtns button {
+    min-height: 44px;
   }
-  @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
-    body:not(.light),body.light {--pane:var(--surface);--dock:var(--surface);--sky:var(--bg)}
-    body nav,body dialog::backdrop {-webkit-backdrop-filter:none;backdrop-filter:none}
+  body .waterbtns .tool {
+    min-width: 44px;
+  }
+  body dialog::backdrop {
+    background: #07091d70;
+  }
+  body .card small {
+    line-height: 1.45;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    body :is(.mobileTools button, nav a, .primary, .secondary) {
+      transition:
+        transform 0.18s ease-out,
+        box-shadow 0.2s;
+    }
+    body :is(.mobileTools button, nav a, .primary, .secondary):active {
+      transform: scale(0.96);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    body:not(.light),
+    body.light {
+      --pane: var(--surface);
+      --dock: var(--surface);
+      --sky: var(--bg);
+    }
+    body nav,
+    body dialog::backdrop {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
   }
 }
-@media(max-width:760px){
-  body .top .actions button[data-action] {height:44px;min-height:44px}
-  body .coach>p:first-of-type {margin-top:0}
-  body .hero .change {width:44px;height:44px}
+@media (max-width: 760px) {
+  body .top .actions button[data-action] {
+    height: 44px;
+    min-height: 44px;
+  }
+  body .coach > p:first-of-type {
+    margin-top: 0;
+  }
+  body .hero .change {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Journal strip and card controls */
+.dayStrip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding: 5px;
+  border: 1px solid var(--rim);
+  border-radius: 24px;
+  background: var(--shine), var(--pane);
+  box-shadow: var(--edge);
+}
+.dayStrip button {
+  position: relative;
+  min-width: 0;
+  min-height: 58px;
+  padding: 4px 0 9px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 19px;
+}
+.dayStrip span {
+  font-size: 0.74rem;
+  font-weight: 500;
+}
+.dayStrip b {
+  color: var(--text);
+  font-size: 1.06rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.dayStrip .recorded:after {
+  content: '';
+  width: 4px;
+  height: 4px;
+  position: absolute;
+  bottom: 5px;
+  background: var(--mint);
+  border-radius: 50%;
+}
+.dayStrip button[aria-pressed='true'] {
+  background: linear-gradient(150deg, #8755ee, #5226c1);
+  box-shadow:
+    inset 0 1px 2px #ffffff9c,
+    0 3px 9px #30199735;
+  color: white;
+}
+.dayStrip [aria-pressed='true'] b {
+  color: white;
+}
+.dayStrip [aria-pressed='true']:after {
+  background: white;
+}
+body .card.setup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 20px;
+  background: linear-gradient(115deg, #a982ff27, transparent 70%, #2cdccc17), var(--pane);
+}
+.setup h2 {
+  margin: 0 0 6px;
+}
+.setup small {
+  display: block;
+  max-width: 42ch;
+}
+.setup > div:last-child,
+.homeTools,
+.buildTools {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.homeTools {
+  justify-content: center;
+  padding-block: 8px;
+}
+.buildTools {
+  justify-content: space-between;
+}
+.arrange,
+.moveTargets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+}
+.arrange label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.96rem;
+  color: var(--text);
+}
+.arrange input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: #7645e8;
+  flex-shrink: 0;
+}
+.arrange .tool,
+.moveRow .tool {
+  width: 44px;
+  height: 44px;
+  background: var(--wash);
+  border-radius: 50%;
+}
+.arrange button:first-of-type svg {
+  transform: rotate(180deg);
+}
+.arrange button:disabled,
+.moveRow button:disabled {
+  opacity: 0.32;
+}
+.moveRow {
+  padding: 14px;
+  background: var(--wash);
+  border-radius: 18px;
+  border: 1px solid var(--rim);
+  min-width: 0;
+}
+.moveTargets {
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  margin-top: 10px;
+}
+.moveRow :is(input, select, label) {
+  min-width: 0;
+  width: 100%;
+}
+#layoutError:empty {
+  display: none;
+}
+@media (max-width: 380px) {
+  .dayStrip {
+    padding: 3px;
+    border-radius: 20px;
+  }
+  .dayStrip span {
+    font-size: 0.68rem;
+  }
+  .dayStrip button {
+    min-height: 54px;
+  }
+  .moveRow {
+    padding: 9px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dayStrip button {
+    transition:
+      background-color 0.2s,
+      transform 0.18s;
+  }
+  .dayStrip button:active {
+    transform: scale(0.92);
+  }
 }

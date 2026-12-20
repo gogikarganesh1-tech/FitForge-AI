@@ -37,6 +37,20 @@ class JournalTests(unittest.TestCase):
     def put(self, rev=0):
         return self.client.put(self.url, json=self.data, headers={"If-Match": str(rev)})
 
+    def test_custom_plan_and_dashboard(self):
+        self.data["profile"].update(
+            prices=[10] * 180, layout=["steps", "meals"], setup=True
+        )
+        day = self.data["days"]["2026-12-16"]
+        day.update(plan=[[23, 2, 5]], steps=900, meals=[[179, 1, 1]])
+        self.assertEqual(self.put().status_code, 200)
+        self.assertEqual(self.client.get(self.url).json["journal"], self.data)
+        day["plan"] = [[24, 1, 2]]
+        self.assertEqual(self.put(1).status_code, 400)
+        day["plan"] = [[1, 2, 10]]
+        self.data["profile"]["layout"] = ["steps", "steps"]
+        self.assertEqual(self.put(1).status_code, 400)
+
     def test_startup(self):
         self.assertIn(b"FITFORGE_SQLITE=true", self.client.get("/").data)
         for name in (

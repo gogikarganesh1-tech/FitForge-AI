@@ -330,6 +330,44 @@ const portions = [
   ['Nuts & seeds', 20, 0, 'IFCT 2017 · H020'],
   ['Nuts & seeds', 20, 0, 'IFCT 2017 · H021'],
 ];
+// Stable, append-only recipe IDs. Portions and prices are editable estimates.
+const regional = [
+  ['Sarva pindi · Telangana rice pancake', 100, 232, 6, 34, 8, 18, 'Breakfast', null],
+  ['Sakinalu · Rice flour rings', 30, 145, 2, 19, 6.8, 9, 'Snacks', null],
+  ['Pachi pulusu · Tamarind broth', 150, 42, 1, 8, 0.7, 6, 'Main meals', null],
+  ['Bachali kura pappu', 160, 169, 9, 25, 3.7, 15, 'Main meals', null],
+  ['Dosakaya pappu', 160, 158, 8, 24, 3.3, 14, 'Main meals', null],
+  ['Ulavacharu · Horse gram stew', 150, 110, 6, 17, 2, 16, 'Main meals', null],
+  ['Gongura chicken', 150, 265, 25, 8, 14.8, 62, 'Main meals', 'meat'],
+  ['Egg dosa · Kodi guddu dosa', 150, 250, 11, 29, 10, 28, 'Breakfast', 'egg'],
+  ['Pappu charu', 150, 90, 4, 14, 2, 9, 'Main meals', null],
+  ['Vankaya pachadi · Brinjal chutney', 40, 55, 1, 6, 3, 6, 'Main meals', null],
+  ['Atukula upma · Aval', 180, 235, 5, 38, 7, 17, 'Breakfast', null],
+  ['Ragi malt · Ragi java', 250, 160, 5, 28, 3, 16, 'Drinks', null],
+  ['Punugulu · Dosa batter fritters', 80, 210, 5, 26, 9.5, 20, 'Snacks', null],
+  ['Soya 65 · Soya chunks fry', 100, 185, 14, 16, 7.2, 15, 'Snacks', null],
+  ['Chana sundal · Guggillu', 100, 178, 8, 24, 5.5, 10, 'Snacks', null],
+  ['Moong dal chilla', 100, 169, 9, 22, 5, 16, 'Breakfast', null],
+  ['Besan chilla', 110, 194, 9, 24, 7, 15, 'Breakfast', null],
+  ['Vegetable khichdi', 200, 255, 9, 42, 5.7, 22, 'Main meals', null],
+  ['Paneer bhurji', 120, 284, 18, 8, 20, 50, 'Main meals', null],
+  ['Chicken pulao', 250, 431, 23, 51, 15, 75, 'Main meals', 'meat'],
+];
+for (const [name, amount, kcal, protein, carbs, fat, cost, group, diet] of regional) {
+  const liquid = group === 'Drinks';
+  foods.push([
+    name,
+    amount + (liquid ? ' ml' : ' g') + ' prepared',
+    kcal,
+    protein,
+    carbs,
+    fat,
+    cost,
+    liquid ? 'Milk' : 'CookingPot',
+    diet,
+  ]);
+  portions.push([group, amount, liquid ? -1 : 0, 'Recipe estimate']);
+}
 const groups = ['Breakfast', 'Lunch', 'Snack', 'Dinner'];
 const routines = [
   [
@@ -459,6 +497,7 @@ function combinations(profile, remaining, excluded = []) {
         (!portions[i][3].startsWith('IFCT') ||
           portions[i][0] === 'Fruit' ||
           ['Almonds', 'Cashews', 'Pistachios', 'Walnuts'].includes(foods[i][0])) &&
+        ![162, 168, 169].includes(i) &&
         !['Avakaya pickle', 'Peanut chutney', 'Rasam · Charu'].includes(foods[i][0]) &&
         !excluded.includes(i) &&
         allowed(foods[i], profile.diet),

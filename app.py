@@ -41,12 +41,28 @@ def valid_journal(data):
             "Vegetarian + eggs",
         ):
             return False
+        if type(p.get("setup", False)) is not bool:
+            return False
+        if "layout" in p:
+            layout = p["layout"]
+            if (
+                not isinstance(layout, list)
+                or not 1 <= len(layout) <= 5
+                or any(
+                    key not in ("workout", "steps", "nutrition", "meals", "weight")
+                    for key in layout
+                )
+                or len(set(layout)) != len(layout)
+            ):
+                return False
         for field in ("kcal", "water", "protein", "carbs", "fat"):
             if not number(p[field], 1):
                 return False
         if not number(p["budget"]) or not number(data.get("dayLimit", 200)):
             return False
-        if len(p["prices"]) not in (27, 160) or not all(number(v) for v in p["prices"]):
+        if len(p["prices"]) not in (27, 160, 180) or not all(
+            number(v) for v in p["prices"]
+        ):
             return False
         if any(p[k] != "" and not number(p[k]) for k in ["age", "height"]):
             return False
@@ -80,13 +96,16 @@ def valid_journal(data):
         ):
             return False
         if not isinstance(data.get("exclude", []), list) or any(
-            type(i) != int or i not in range(160) for i in data.get("exclude", [])
+            type(i) != int or i not in range(180) for i in data.get("exclude", [])
         ):
             return False
         for key, day in data["days"].items():
             if key < "2000-01-01" or date.fromisoformat(key).isoformat() != key:
                 return False
-            if type(day.get("steps", 0)) is not int or not 0 <= day.get("steps", 0) <= 200000:
+            if (
+                type(day.get("steps", 0)) is not int
+                or not 0 <= day.get("steps", 0) <= 200000
+            ):
                 return False
             if not number(day["water"]):
                 return False
@@ -103,6 +122,21 @@ def valid_journal(data):
             if day.get("run") is not None and not isinstance(day["run"], dict):
                 return False
             size = (6, 5, 5, 4, 4)[day["routine"]]
+            if day.get("plan") is not None:
+                plan = day["plan"]
+                if not isinstance(plan, list) or not 1 <= len(plan) <= 12:
+                    return False
+                for row in plan:
+                    if (
+                        not isinstance(row, list)
+                        or len(row) != 3
+                        or any(type(x) is not int for x in row)
+                        or not 0 <= row[0] < 24
+                        or not 1 <= row[1] <= 10
+                        or not 1 <= row[2] <= 999
+                    ):
+                        return False
+                size = len(plan)
             run = day.get("run") or {}
             for sets in (day.get("completedSets") or [], run.get("sets", [])):
                 if not isinstance(sets, list) or len(sets) > size:
@@ -152,7 +186,7 @@ def valid_journal(data):
                         and all(number(n, 0, 5000) for n in food[2:])
                     ):
                         return False
-                elif extra or item not in range(160):
+                elif extra or item not in range(180):
                     return False
         return True
     except (KeyError, TypeError, ValueError, AttributeError, IndexError):

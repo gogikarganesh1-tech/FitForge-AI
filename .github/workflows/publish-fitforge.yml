@@ -1,0 +1,19 @@
+name: Publish FitForge AI
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-fitforge.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'gogikarganesh1-tech/FitForge-AI' && github.event.head_commit.message == 'Publish FitForge AI'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the dated release for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/RELEASE.md?ref=$GITHUB_SHA" --jq .content | base64 --decode > notes.md
+          test -s notes.md
+          gh release create journal-2026-12-20 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'FitForge AI' --notes-file notes.md

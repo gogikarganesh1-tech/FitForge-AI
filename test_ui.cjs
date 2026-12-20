@@ -8,7 +8,7 @@ function create({ root = 'dist', fetch, initial, sampleMode = false } = {}) {
   const html = fs.readFileSync(root + '/index.html', 'utf8');
   const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'https://test.invalid/' });
   const w = dom.window;
-  if (sampleMode) w.sessionStorage.setItem('fit-mode','demo');
+  if (sampleMode) w.sessionStorage.setItem('fit-mode', 'demo');
   if (initial) w.localStorage.setItem('fitforge-v1', JSON.stringify(initial));
   if (fetch) {
     w.fetch = fetch;
@@ -47,20 +47,26 @@ module.exports = { create };
 if (require.main === module) {
   const check = (name, fn, opts) =>
     test(name, async (t) => {
-      const u = create({sampleMode:true,...opts});
+      const u = create({ sampleMode: true, ...opts });
       t.after(() => u.w.close());
       await tick();
       await fn(u);
     });
-  check('Fresh visits are empty and step totals survive restore',({ev,act,input,send,$})=>{
-    assert.equal(ev('demo'),false);
-    assert.equal(ev('Object.keys(db.days).length'),0);
-    assert.equal($('#stepCount').textContent,'0');
-    act('steps');input('steps','1234');send('stepsForm');
-    assert.equal(ev('decode(JSON.stringify(db)).days[day].steps'),1234);
-    assert.equal(ev('getDay(offset(day,-1)).steps'),0);
-    assert.throws(()=>ev('decode(JSON.stringify({...db,days:{[day]:{...getDay(),steps:-1}}}))'));
-  },{sampleMode:false});
+  check(
+    'Fresh visits are empty and step totals survive restore',
+    ({ ev, act, input, send, $ }) => {
+      assert.equal(ev('demo'), false);
+      assert.equal(ev('Object.keys(db.days).length'), 0);
+      assert.equal($('#stepCount').textContent, '0');
+      act('steps');
+      input('steps', '1234');
+      send('stepsForm');
+      assert.equal(ev('decode(JSON.stringify(db)).days[day].steps'), 1234);
+      assert.equal(ev('getDay(offset(day,-1)).steps'), 0);
+      assert.throws(() => ev('decode(JSON.stringify({...db,days:{[day]:{...getDay(),steps:-1}}}))'));
+    },
+    { sampleMode: false },
+  );
   check('Sample edits and resets stay outside the personal journal', async ({ ev, act, w }) => {
     act('more');
     await tick();
@@ -199,7 +205,7 @@ if (require.main === module) {
     const legacy = JSON.parse(ev('JSON.stringify(sample())'));
     legacy.profile.prices.length = 27;
     const valid = ev(`decode(${JSON.stringify(JSON.stringify(legacy))})`);
-    assert.equal(valid.profile.prices.length, 160);
+    assert.equal(valid.profile.prices.length, 180);
     assert.ok(valid.legacyExamples);
     assert.equal(Object.keys(valid.days).length, 7);
     for (const code of [
@@ -266,7 +272,7 @@ if (require.main === module) {
     'Profile commit, theme, quick entry, date selector and settings controls',
     async ({ ev, act, input, send, $, w }) => {
       act('settings');
-      assert.match($('dialog').textContent, /Premium Edition/);
+      assert.match($('dialog').textContent, /FitForge AI\. Suggestions/);
       act('install');
       assert.match($('dialog').textContent, /Home Screen/);
       act('profile');
@@ -389,46 +395,146 @@ if (require.main === module) {
   });
 }
 
-if (require.main === module) test('Motion counts spaced peaks only and stops on date change and hiding', async t=>{
- const {w,ev,act}=create();
- t.after(()=>w.close());
- await tick();
- w.DeviceMotionEvent={requestPermission: async()=>'granted'};
- Object.defineProperty(w.document,'hidden',{value:false,configurable:true});
- act('walk');await tick();
- assert.ok(ev('walking'));
- const peak=(z,timeStamp)=>ev('walking.handle({accelerationIncludingGravity:{x:0,y:0,z:'+z+'},timeStamp:'+timeStamp+'})');
- peak(9.8,0);peak(12,400);peak(12,430);peak(9,450);peak(12,490);peak(9,600);peak(12,900);
- assert.equal(ev('getDay().steps'),2);
- ev('goDate(offset(day,-1))');
- assert.equal(ev('walking'),null);
- assert.equal(ev('getDay().steps'),0);
- ev('goDate(localDay())');act('walk');await tick();
- Object.defineProperty(w.document,'hidden',{value:true});
- w.document.dispatchEvent(new w.Event('visibilitychange'));
- assert.equal(ev('walking'),null);
- assert.equal(ev('getDay().steps'),2);
-});
+if (require.main === module)
+  test('Motion counts spaced peaks only and stops on date change and hiding', async (t) => {
+    const { w, ev, act } = create();
+    t.after(() => w.close());
+    await tick();
+    w.DeviceMotionEvent = { requestPermission: async () => 'granted' };
+    Object.defineProperty(w.document, 'hidden', { value: false, configurable: true });
+    act('walk');
+    await tick();
+    assert.ok(ev('walking'));
+    const peak = (z, timeStamp) =>
+      ev('walking.handle({accelerationIncludingGravity:{x:0,y:0,z:' + z + '},timeStamp:' + timeStamp + '})');
+    peak(9.8, 0);
+    peak(12, 400);
+    peak(12, 430);
+    peak(9, 450);
+    peak(12, 490);
+    peak(9, 600);
+    peak(12, 900);
+    assert.equal(ev('getDay().steps'), 2);
+    ev('goDate(offset(day,-1))');
+    assert.equal(ev('walking'), null);
+    assert.equal(ev('getDay().steps'), 0);
+    ev('goDate(localDay())');
+    act('walk');
+    await tick();
+    Object.defineProperty(w.document, 'hidden', { value: true });
+    w.document.dispatchEvent(new w.Event('visibilitychange'));
+    assert.equal(ev('walking'), null);
+    assert.equal(ev('getDay().steps'), 2);
+  });
 
-if (require.main === module) test('Automatic steps resume without another permission prompt and respect opt-out',async t=>{
- const {w,ev,act}=create();
- t.after(()=>w.close());
- await tick();
- let prompts=0;
- w.DeviceMotionEvent={requestPermission:async()=>{prompts++;return 'granted'}};
- function visible(value){
-   Object.defineProperty(w.document,'hidden',{value:!value,configurable:true});
-   w.document.dispatchEvent(new w.Event('visibilitychange'));
- }
- visible(true);
- act('walk');await tick();
- assert.equal(w.localStorage.getItem('fitforge-auto-steps'),'on');
- ev("location.hash='#nutrition';navigate()");
- assert.ok(ev('walking'));
- visible(false);assert.equal(ev('walking'),null);
- visible(true);assert.ok(ev('walking'));
- assert.equal(prompts,1);
- act('walk');visible(false);visible(true);
- assert.equal(ev('walking'),null);
- assert.equal(w.localStorage.getItem('fitforge-auto-steps'),'off');
-});
+if (require.main === module)
+  test('Automatic steps resume without another permission prompt and respect opt-out', async (t) => {
+    const { w, ev, act } = create();
+    t.after(() => w.close());
+    await tick();
+    let prompts = 0;
+    w.DeviceMotionEvent = {
+      requestPermission: async () => {
+        prompts++;
+        return 'granted';
+      },
+    };
+    function visible(value) {
+      Object.defineProperty(w.document, 'hidden', { value: !value, configurable: true });
+      w.document.dispatchEvent(new w.Event('visibilitychange'));
+    }
+    visible(true);
+    act('walk');
+    await tick();
+    assert.equal(w.localStorage.getItem('fitforge-auto-steps'), 'on');
+    ev("location.hash='#nutrition';navigate()");
+    assert.ok(ev('walking'));
+    visible(false);
+    assert.equal(ev('walking'), null);
+    visible(true);
+    assert.ok(ev('walking'));
+    assert.equal(prompts, 1);
+    act('walk');
+    visible(false);
+    visible(true);
+    assert.equal(ev('walking'), null);
+    assert.equal(w.localStorage.getItem('fitforge-auto-steps'), 'off');
+  });
+
+if (require.main === module) {
+  function freshTest(label, run) {
+    test(label, async (t) => {
+      const ui = create();
+      t.after(() => ui.w.close());
+      await tick();
+      await run(ui);
+    });
+  }
+  freshTest(
+    'Onboarding records only supplied values and keeps user-set goals',
+    ({ act, send, input, ev, $ }) => {
+      assert.ok($('.setup'));
+      act('profile');
+      input('name', 'Devi');
+      input('firstWeight', 60);
+      send('profileForm');
+      assert.equal(ev('getDay().weight'), 60);
+      assert.equal(ev('db.profile.name'), 'Devi');
+      assert.equal($('.setup'), null);
+      act('profile');
+      assert.equal($('[name=firstWeight]'), null);
+    },
+  );
+  freshTest('Card order, visibility, and old prices round trip safely', ({ act, send, ev, $ }) => {
+    act('layout');
+    act('earlier:1');
+    $('[value=workout]').checked = false;
+    send('layoutForm');
+    assert.equal($('.hero'), null);
+    assert.equal(ev('decode(JSON.stringify(db)).profile.layout[0]'), 'steps');
+    assert.equal(
+      ev('db.profile.prices[0]=17;db.profile.prices.length=160;decode(JSON.stringify(db)).profile.prices[0]'),
+      17,
+    );
+    assert.equal(ev('decode(JSON.stringify(db)).profile.prices.length'), 180);
+  });
+  freshTest(
+    'Daily routine supports timed exercises, checked sets, backup and reuse',
+    ({ act, send, ev, $, fire }) => {
+      act('buildRoutine');
+      const sel = $('#moves select');
+      sel.selectedIndex = 23;
+      fire(sel, 'change');
+      send('routineForm');
+      act('session');
+      const ch = $('[data-set]');
+      ch.checked = true;
+      fire(ch, 'change');
+      act('finish');
+      assert.equal(ev('decode(JSON.stringify(db)).days[day].completedSets[0][0]'), 3);
+      ev('goDate(offset(day,-1))');
+      act('copyRoutine');
+      send('routineForm');
+      assert.equal(ev('getDay().plan[0][0]'), 23);
+      assert.throws(() => ev('getDay().plan=[[999,2,2]];decode(JSON.stringify(db))'));
+    },
+  );
+  freshTest(
+    'Page exit preserves a pending browser save without overwriting another tab',
+    ({ ev, w, act }) => {
+      w.navigator.locks = { request: () => new Promise(() => {}) };
+      act('more');
+      w.dispatchEvent(new w.Event('pagehide'));
+      assert.equal(ev('JSON.parse(localStorage.getItem(key)).days[day].water'), 250);
+      w.localStorage.setItem('fitforge-v1', 'newer');
+      w.dispatchEvent(new w.Event('pagehide'));
+      assert.equal(w.localStorage.getItem('fitforge-v1'), 'newer');
+    },
+  );
+  freshTest('Regional dishes have served amounts and meat filters', ({ ev }) => {
+    assert.equal(ev('portions.length'), 180);
+    assert.equal(ev('allowed(foods[166],"Vegetarian")'), false);
+    assert.equal(ev('allowed(foods[179],"Vegetarian + eggs")'), false);
+    assert.equal(ev('foods[160][0].includes("Sarva pindi")'), true);
+  });
+}

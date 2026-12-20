@@ -110,13 +110,13 @@ function checkPrice() {
 function settings() {
   modal(
     'Settings',
-    `<div class="stack">${button('profile', 'Profile & daily targets', 'UserRound', 'secondary')}${button('switchBook', demo ? 'Open my journal' : 'Explore sample data', 'BookOpen', 'secondary')}
+    `<div class="stack">${button('profile', 'Profile & daily targets', 'UserRound', 'secondary')}${button('layout','Customize dashboard','SlidersHorizontal','secondary')}${button('switchBook', demo ? 'Open my journal' : 'Explore sample data', 'BookOpen', 'secondary')}
  ${button('download', 'Download journal (.json)', 'Download', 'secondary')}
  ${!demo ? `<label class="restore">Restore a JSON backup<input type="file" id="backup" accept=".json,application/json"></label>` : ''}
  ${previous ? button('undo', 'Undo journal replacement', 'RotateCcw', 'secondary') : ''}
  ${button('install', 'Use on your phone', 'Smartphone', 'secondary')}
  <small>${demo ? 'Sample data is isolated in this tab. Switch to your journal for personal tracking.' : backend ? 'Saved to SQLite on this computer.' : 'Saved in this browser. Clearing site data removes entries. Devices do not sync.'} Backups contain personal information.</small>
- <small>FitForge AI 1.1 · Premium Edition. Suggestions use rules. Recipes and prices are estimates. Check labels and allergens.</small>
+ <small>FitForge AI. Suggestions use rules. Recipes and prices are estimates. Check labels and allergens.</small>
  ${button('fresh', demo ? 'Reset sample data' : 'Clear journal', 'Trash2', 'danger')}</div>`,
   );
 }
