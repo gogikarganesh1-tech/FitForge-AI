@@ -2,7 +2,15 @@
 
 Track food, training, weight and water. Plan a day or find an affordable snack using a catalogue of 160 foods. The app runs without paid services or API keys. Forge Coach uses local rules and the selected day's journal.
 
-## Run on Windows
+## Live website
+
+**[Open FitForge AI 1.1 Premium](https://gogikarganesh1-tech.github.io/FitForge-AI/)**
+
+The hosted version runs in your browser on GitHub Pages without installing Python. Personal entries use browser storage. For the local Flask and SQLite edition, follow the Windows setup below.
+
+Direct app link: [FitForge AI web app](https://gogikarganesh1-tech.github.io/FitForge-AI/dist/).
+
+## Run on Windows (local Flask edition)
 
 1. Extract the ZIP to a new folder. Keep the 1.0 folder intact.
 2. Install Python 3.10 or newer if needed. Double-click **Start-FitForge.bat**. On first use the launcher builds a virtual environment and downloads Flask. Leave the terminal open.
@@ -17,7 +25,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe app.py
 ```
 
-On macOS or Linux use python3 and .venv/bin/python. For a port conflict run the virtual environment's Python with -m flask --app app run --port 5052. Avoid opening dist/index.html directly. It bypasses SQLite.
+On macOS or Linux use python3 and .venv/bin/python. For a port conflict run the virtual environment's Python with -m flask --app app run --port 5052. For the local SQLite edition, open the Flask URL rather than the HTML file directly. The hosted web version uses browser storage.
 
 ## Your first session
 
