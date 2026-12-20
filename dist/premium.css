@@ -1081,3 +1081,82 @@ body .card b,body .litres,.walking strong {font-variant-numeric:tabular-nums}
   body main {padding-bottom:calc(115px + env(safe-area-inset-bottom))}
 }
 @media(max-width:360px){.walkActions{flex-wrap:wrap}}
+
+/* Liquid glass surfaces */
+body {
+  --sky: radial-gradient(ellipse at 14% 12%, #482c87, transparent 53%),
+    radial-gradient(ellipse at 95% 62%, #114c64, transparent 53%),
+    radial-gradient(ellipse at 36% 105%, #382155, transparent 49%), #080e20;
+  --pane: #121629a8;
+  --dock: #101429d9;
+  --rim: #eef4ff35;
+  --glint: #ffffff32;
+  --wash: #c6ddff12;
+  --lens: #ad98ff36;
+  --muted: #c0c6de;
+  --purple: #d1baff;
+  --surface: #1b2036;
+}
+body.light {
+  --sky: radial-gradient(ellipse at 12% 9%, #c6b7ff, transparent 54%),
+    radial-gradient(ellipse at 95% 60%, #99def4, transparent 54%),
+    radial-gradient(ellipse at 32% 100%, #f7d5ed, transparent 52%), #edf2ff;
+  --pane: #ffffffac;
+  --dock: #f9fbffdb;
+  --rim: #ffffffb8;
+  --glint: #fffffff0;
+  --wash: #ffffff55;
+  --lens: #ded5ffb8;
+  --muted: #48526b;
+  --purple: #5329af;
+  --surface: #f7f8ff;
+}
+body, body.light {
+  --shine: linear-gradient(135deg,var(--wash),transparent 43%,transparent 72%,var(--wash));
+  --edge: inset 0 1px 1px var(--glint), inset 0 -1px 1px #ffffff12, 0 12px 32px #0a113017;
+  background: var(--sky) fixed;
+}
+body .card, body dialog, body nav, body .hero {
+  box-shadow: var(--edge);
+  border: 1px solid var(--rim);
+  border-radius: 28px;
+}
+body .card {background: var(--shine),var(--pane)}
+body .card.water {background:linear-gradient(160deg,transparent 15%,#289dff22),var(--shine),var(--pane)}
+body .card.walking {background:linear-gradient(110deg,#34dab313,transparent 60%),var(--shine),var(--pane)}
+body nav, body dialog {background:var(--shine),var(--dock)}
+body .card,body nav,body dialog {
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(145%);
+}
+body dialog::backdrop {background:#05081a70;backdrop-filter:blur(6px)}
+body nav a[aria-current],body .secondary,body .addWater {
+  background:var(--shine),var(--wash);
+  box-shadow:inset 0 0 0 1px var(--rim),inset 0 1px 1px var(--glint);
+  border-radius:999px;
+}
+body nav a[aria-current] {background:var(--shine),var(--lens);color:var(--purple)}
+body .primary {
+  background:linear-gradient(175deg,#ffffff29,transparent 48%),linear-gradient(112deg,#7141df,#4932c6);
+  box-shadow:inset 0 1px 2px #ffffff9c,inset 0 -2px 4px #30069266,0 5px 15px #4526bc40;
+  border-radius:999px;color:white;
+}
+body .hero .secondary {color:white;background:#171833aa}
+body :focus-visible {outline:3px solid var(--blue);outline-offset:3px}
+@media(min-width:761px){
+  body aside {background:var(--dock)}
+  body nav {padding:8px;border-radius:25px;background:var(--wash)}
+  body nav a[aria-current]:before {display:none}
+}
+@media(max-width:760px){
+  body nav {border-radius:32px;padding:6px;box-shadow:var(--edge),0 5px 18px #05082430}
+  body nav a {min-width:0;flex:1;border-radius:26px}
+  body .card {border-radius:24px}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  body,body.light {--pane:var(--surface);--dock:var(--surface);--sky:var(--bg)}
+  body .card,body nav,body dialog {-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+
+body .actions .secondary.date {padding-inline:12px}
+body .card.walking {margin-top:0}
