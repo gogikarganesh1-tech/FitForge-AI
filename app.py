@@ -86,6 +86,8 @@ def valid_journal(data):
         for key, day in data["days"].items():
             if key < "2000-01-01" or date.fromisoformat(key).isoformat() != key:
                 return False
+            if type(day.get("steps", 0)) is not int or not 0 <= day.get("steps", 0) <= 200000:
+                return False
             if not number(day["water"]):
                 return False
             if type(day["routine"]) is not int or not 0 <= day["routine"] < 5:

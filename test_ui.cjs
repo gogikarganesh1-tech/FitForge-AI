@@ -4,10 +4,11 @@ const { JSDOM } = require('jsdom'),
   fs = require('node:fs'),
   vm = require('node:vm');
 const tick = () => new Promise((r) => setImmediate(r));
-function create({ root = 'dist', fetch, initial } = {}) {
+function create({ root = 'dist', fetch, initial, sampleMode = false } = {}) {
   const html = fs.readFileSync(root + '/index.html', 'utf8');
   const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'https://test.invalid/' });
   const w = dom.window;
+  if (sampleMode) w.sessionStorage.setItem('fit-mode','demo');
   if (initial) w.localStorage.setItem('fitforge-v1', JSON.stringify(initial));
   if (fetch) {
     w.fetch = fetch;
@@ -46,11 +47,20 @@ module.exports = { create };
 if (require.main === module) {
   const check = (name, fn, opts) =>
     test(name, async (t) => {
-      const u = create(opts);
+      const u = create({sampleMode:true,...opts});
       t.after(() => u.w.close());
       await tick();
       await fn(u);
     });
+  check('Fresh visits are empty and step totals survive restore',({ev,act,input,send,$})=>{
+    assert.equal(ev('demo'),false);
+    assert.equal(ev('Object.keys(db.days).length'),0);
+    assert.equal($('#stepCount').textContent,'0');
+    act('steps');input('steps','1234');send('stepsForm');
+    assert.equal(ev('decode(JSON.stringify(db)).days[day].steps'),1234);
+    assert.equal(ev('getDay(offset(day,-1)).steps'),0);
+    assert.throws(()=>ev('decode(JSON.stringify({...db,days:{[day]:{...getDay(),steps:-1}}}))'));
+  },{sampleMode:false});
   check('Sample edits and resets stay outside the personal journal', async ({ ev, act, w }) => {
     act('more');
     await tick();
@@ -378,3 +388,24 @@ if (require.main === module) {
     assert.equal(ev(`getDay('${prior}').water`), 1750);
   });
 }
+
+if (require.main === module) test('Motion counts spaced peaks only and stops on date change and hiding', async t=>{
+ const {w,ev,act}=create();
+ t.after(()=>w.close());
+ await tick();
+ w.DeviceMotionEvent={requestPermission: async()=>'granted'};
+ Object.defineProperty(w.document,'hidden',{value:false,configurable:true});
+ act('walk');await tick();
+ assert.ok(ev('walking'));
+ const peak=(z,timeStamp)=>ev('walking.handle({accelerationIncludingGravity:{x:0,y:0,z:'+z+'},timeStamp:'+timeStamp+'})');
+ peak(9.8,0);peak(12,400);peak(12,430);peak(9,450);peak(12,490);peak(9,600);peak(12,900);
+ assert.equal(ev('getDay().steps'),2);
+ ev('goDate(offset(day,-1))');
+ assert.equal(ev('walking'),null);
+ assert.equal(ev('getDay().steps'),0);
+ ev('goDate(localDay())');act('walk');await tick();
+ Object.defineProperty(w.document,'hidden',{value:true});
+ w.document.dispatchEvent(new w.Event('visibilitychange'));
+ assert.equal(ev('walking'),null);
+ assert.equal(ev('getDay().steps'),2);
+});

@@ -58,7 +58,7 @@ function notice(t) {
   notifyTimer = setTimeout(() => el.classList.remove('visible'), 3000);
 }
 function getDay(d = day) {
-  return db.days[d] || { meals: [], water: 0, routine: 0 };
+  return db.days[d] || { meals: [], steps: 0, water: 0, routine: 0 };
 }
 function update(changes, message) {
   const old = getDay();
@@ -82,6 +82,7 @@ function update(changes, message) {
     );
 }
 function modal(title, html) {
+  stopWalk();
   dialog.innerHTML = `<header><h2 id="dialog-title">${title}</h2>${tool('close', 'Close', 'X')}</header>${html}`;
   if (!dialog.open) dialog.showModal();
   else dialog.querySelector('[autofocus],header button')?.focus();
@@ -120,6 +121,60 @@ function hero() {
  ${button('session', d.finished ? 'Workout complete' : d.run ? 'Resume workout' : 'Start workout', d.finished ? 'CircleCheck' : 'Play', 'primary start')}
  ${button('choose', 'Change', 'RefreshCw', 'change')}<div class="heroIndex">${routines.map(([title], i) => `<button data-action="details:${i}" class="${d.routine === i ? 'chosen' : ''}" aria-label="Preview ${title}"><i></i></button>`).join('')}</div></section>`;
 }
+let walking = null, motionRequest = 0;
+function walkingCard() {
+  const count = getDay().steps || 0;
+  const bars = Array.from({length:7},(_,i)=>getDay(offset(day,i-6)).steps||0);
+  const max = Math.max(1,...bars);
+  return `<section class="card walking"><div class="walkHead">
+    <div>${heading('Steps','Activity')}<strong id="stepCount">${fmt(count)}</strong></div>
+    <div class="walkBars" role="img" aria-label="Steps over seven days, oldest first: ${bars.join(', ')}">${bars.map((v,i)=>`<i title="${offset(day,i-6)} · ${v}" style="height:${Math.max(5,100*v/max)}%;opacity:${v?1:.22}"></i>`).join('')}</div></div>
+    <div class="walkActions">${day===localDay()&&!demo?button('walk',walking?'Stop counting':'Start counting',walking?'Pause':'Play','primary'):''}${button('steps','Set total','Plus','secondary')}</div>
+    <small>${walking?'Counting · Leaving this screen stops the session.':demo?'Sample journal':day===localDay()?'Keep this screen open while walking. No Health sync.':'Daily total · '+dateText(day)}</small></section>`;
+}
+function stopWalk(){
+  motionRequest++;
+  if(!walking)return;
+  window.removeEventListener('devicemotion',walking.handle);
+  clearTimeout(walking.timer);
+  walking=null;
+  if(page==='dashboard')render();
+}
+async function startWalk(){
+  const request=++motionRequest, motion=window.DeviceMotionEvent;
+  const unavailable=()=>notice('Motion unavailable. Use Set total instead.');
+  if(!motion||demo||day!==localDay())return unavailable();
+  try{
+    if(motion.requestPermission && await motion.requestPermission()!=='granted')return unavailable();
+  }catch{return unavailable();}
+  if(request!==motionRequest||document.hidden||day!==localDay()||demo||page!=='dashboard')return;
+  let baseline,armed=false,last=-Infinity;
+  function handle(e){
+    if(day!==localDay()||demo||conflict||document.hidden)return stopWalk();
+    const v=e.accelerationIncludingGravity;
+    if(!v||![v.x,v.y,v.z].every(Number.isFinite))return;
+    clearTimeout(walking.timer);
+    const g=Math.hypot(v.x,v.y,v.z);
+    baseline=baseline===undefined?g:baseline*.92+g*.08;
+    const delta=g-baseline;
+    if(delta<.45)armed=true;
+    if(!armed||delta<1.65)return;
+    armed=false;
+    if(e.timeStamp-last<300)return;
+    last=e.timeStamp;
+    const d=getDay(), steps=(d.steps||0)+1;
+    if(steps>200000)return stopWalk();
+    db.days[day]={...d,steps};
+    persist();
+    const count=$('#stepCount');
+    if(count)count.textContent=fmt(steps);
+  }
+  walking={handle,timer:setTimeout(()=>{stopWalk();unavailable()},6000)};
+  window.addEventListener('devicemotion',handle);
+  render();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWalk()});
+window.addEventListener('pagehide',stopWalk);
 function stats() {
   const p = db.profile,
     d = getDay(),
@@ -216,6 +271,7 @@ function progress() {
     sum = totals(logged.flatMap((d) => d.meals));
   return `<div class="split">${chart()}<section class="card">${heading('Last ' + range + ' days', 'CalendarDays')}<div class="summary">
  ${[
+   ['Steps', fmt(days.reduce((n,d)=>n+(d.steps||0),0))],
    ['Workouts completed', days.filter((d) => d.finished).length],
    ['Days with meals', logged.length],
    ['Average calories¹', logged.length ? fmt(sum[0] / logged.length) + ' kcal' : '–'],
@@ -229,7 +285,7 @@ function progress() {
      .filter((d) => db.days[d])
      .map((d) => {
        const a = getDay(d);
-       return `<button class="meal" data-action="day:${d}"><span><b>${dateText(d)}</b><small>${a.finished ? routines[a.routine][0] + ' · ' + clock(a.duration) + ' · ' : ''}${fmt(totals(a.meals)[0])} kcal · ${litres(a.water)} L</small></span>${a.weight ? a.weight + ' kg' : ''}${icon('ChevronRight')}</button>`;
+       return `<button class="meal" data-action="day:${d}"><span><b>${dateText(d)}</b><small>${a.finished ? routines[a.routine][0] + ' · ' + clock(a.duration) + ' · ' : ''}${fmt(totals(a.meals)[0])} kcal · ${litres(a.water)} L · ${fmt(a.steps||0)} steps</small></span>${a.weight ? a.weight + ' kg' : ''}${icon('ChevronRight')}</button>`;
      })
      .join('') || '<p>No entries yet.</p>'
  }</section>`;
@@ -261,7 +317,8 @@ function answer(q) {
     option = combinations(p, Math.max(0, diff), exclude)[0];
   let a =
     'I can check your logged protein, calories, water, workout or snack budget. Which one would you like?';
-  if (/budget|cheap|snack|afford|rupee|₹/i.test(q))
+  if (/steps?|walking/i.test(q)) a = fmt(d.steps||0) + ' steps logged for ' + dateText(day) + '.';
+  else if (/budget|cheap|snack|afford|rupee|₹/i.test(q))
     a = option
       ? `For about ₹${option.cost}, try ${option.ids.map((i) => foods[i][0] + ' (' + foods[i][1] + ')').join(' and ')}. That adds about ${dec(option.p)} g protein. Adjust prices in Meal Planner.`
       : 'No items match your budget. Review ingredient prices in Meal Planner.';
@@ -285,12 +342,12 @@ function render() {
   const title =
     page === 'dashboard'
       ? today
-        ? `Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}, ${esc(p.name.split(' ')[0])} <span class="wave">👋</span>`
+        ? `Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}${p.name === 'You' ? '' : ', ' + esc(p.name.split(' ')[0])} <span class="wave">👋</span>`
         : 'Daily overview'
       : views[page][0];
   sidebar();
   const body = {
-    dashboard: () => hero() + stats() + '<div class="split">' + mealsCard(true) + chart() + '</div>',
+    dashboard: () => hero() + walkingCard() + stats() + '<div class="split">' + mealsCard(true) + chart() + '</div>',
     nutrition: () =>
       stats() +
       mealsCard(false) +
@@ -312,12 +369,14 @@ function render() {
   enhance();
 }
 function navigate() {
+  stopWalk();
   if (dialog.open) dialog.close();
   page = Object.hasOwn(views, location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard';
   render();
   window.scrollTo(0, 0);
 }
 function goDate(d) {
+  stopWalk();
   day = d;
   historyChat = [];
   dialog.close();
@@ -454,6 +513,7 @@ function act(action) {
         'Log entry',
         `<div class="stack"><small>${dateText(day)}</small>${[
           ['food', 'Food', 'Utensils'],
+          ['steps','Steps','Activity'],
           ['water', 'Water', 'Droplets'],
           ['weight', 'Weight', 'Scale'],
           ['choose', 'Workout', 'Dumbbell'],
@@ -465,6 +525,13 @@ function act(action) {
     case 'more':
     case 'less':
       update({ water: Math.max(0, Math.min(20000, d.water + (a === 'more' ? 250 : -250))) });
+      break;
+    case 'walk':
+      if (walking) stopWalk(); else startWalk();
+      break;
+    case 'steps':
+      stopWalk();
+      modal('Daily steps', `<form class="stack" id="stepsForm">${field('steps','Total steps · '+dateText(day),d.steps||0,0,200000)}<small>Enter your total from Health or another tracker. This replaces the count for this date.</small>${submit('Save total')}</form>`);
       break;
     case 'water':
       modal(
@@ -679,6 +746,10 @@ document.addEventListener('submit', (e) => {
       return;
     case 'weightForm':
       update({ weight: +o.weight }, 'Weight saved');
+      break;
+    case 'stepsForm':
+      if (!Number.isInteger(+o.steps) || +o.steps<0 || +o.steps>200000) return;
+      update({steps:+o.steps},'Steps saved');
       break;
     case 'waterForm':
       update({ water: +o.water }, 'Water saved');

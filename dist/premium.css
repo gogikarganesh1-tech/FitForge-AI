@@ -1036,3 +1036,48 @@ dialog .clockbar {
     gap: 14px;
   }
 }
+
+/* Adaptive system type and grouped surfaces */
+body {
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --bg:#08080a;
+  --side:#18181bd9;
+  --panel:linear-gradient(135deg,#202024,#19191d);
+  --border:#ffffff10;
+  --muted:#aaaab3;
+  --mint:#54dfb4;
+  --shadow:0 4px 18px #0001;
+  background:var(--bg);
+}
+body.light {
+  --bg:#f2f2f7;
+  --panel:#fff;
+  --side:#ffffffdc;
+  --border:#1010200a;
+  --muted:#60606a;
+  --shadow:0 4px 18px #20203008;
+  background:var(--bg);
+}
+body h1 {letter-spacing:-.045em;font-weight:740}
+body h2 {letter-spacing:-.025em;font-weight:640}
+body .card,body .hero,body dialog {border-radius:24px}
+body .primary, body .secondary {border-radius:18px;min-height:44px}
+body .card b,body .litres,.walking strong {font-variant-numeric:tabular-nums}
+.walking {display:grid;align-items:center;grid-template-columns:1fr auto;gap:12px 32px;margin-top:var(--gap)}
+.walkHead,.walkActions,.walkBars {display:flex;align-items:center;gap:10px}
+.walkHead {justify-content:space-between}
+.walkHead h2 {margin:0;color:var(--mint)}
+.walkHead strong {display:block;font-size:2.25rem;line-height:1.2;letter-spacing:-.055em;margin-top:7px}
+.walkBars {align-items:end;gap:5px;height:56px;width:38%;max-width:180px}
+.walkBars i {flex:1;border-radius:12px;background:var(--mint)}
+.walking small {grid-column:1/-1;color:var(--muted)}
+.walkActions button {flex:1;white-space:nowrap}
+@media(max-width:900px){
+  .walking {grid-template-columns:1fr}
+  .walkActions button {font-size:.91rem;padding-inline:7px}
+  body nav {background:var(--side);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);border-radius:26px}
+  body nav a[aria-current] {border-radius:19px}
+  body input,body select,body textarea {font-size:16px}
+  body main {padding-bottom:calc(115px + env(safe-area-inset-bottom))}
+}
+@media(max-width:360px){.walkActions{flex-wrap:wrap}}

@@ -1,6 +1,6 @@
 'use strict';
 function blank() {
-  return { profile: defaults(), days: {}, version: 1, example: false };
+  return { profile: { ...defaults(), name: 'You' }, days: {}, version: 1, example: false };
 }
 function decode(value) {
   const raw = JSON.parse(value),
@@ -43,6 +43,7 @@ function decode(value) {
     const d = (out.days[date] = {
       routine: idx(obj(v).routine, routines.length),
       water: num(v.water),
+      steps: idx(v.steps === undefined ? 0 : v.steps, 200001),
       finished: one(v.finished ?? false, [true, false]),
     });
     if (v.weight != null) d.weight = num(v.weight, 1, 500);
@@ -186,6 +187,7 @@ function readyToChange() {
   return true;
 }
 function switchBook(toDemo) {
+  stopWalk();
   if (!readyToChange()) return;
   if (toDemo) {
     personal = db;
@@ -254,9 +256,7 @@ async function init() {
         delete exampleCopy.legacyExamples;
       } catch {}
     }
-    demo =
-      sessionStorage.getItem('fit-mode') === 'demo' ||
-      (!raw && sessionStorage.getItem('fit-mode') !== 'personal');
+    demo = sessionStorage.getItem('fit-mode') === 'demo';
     db = demo ? (exampleCopy ?? sample()) : personal;
     exclude = db.exclude || [];
     document.body.classList.toggle('light', localStorage.getItem('fit-theme') === 'light');
@@ -282,6 +282,7 @@ async function init() {
     });
     function roll() {
       if (localDay() !== midnight && !dialog.open) {
+        stopWalk();
         if (day === midnight) goDate(localDay());
         midnight = localDay();
       }
