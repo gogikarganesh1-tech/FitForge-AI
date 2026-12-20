@@ -1,5 +1,5 @@
 // Network first, with a saved app shell for repeat visits.
-const cacheKey = 'fitforge-11-glass-1';
+const cacheKey = 'fitforge-11-glass-2';
 const files = [
   './',
   'app.css',
