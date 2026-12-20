@@ -1,7 +1,8 @@
 // Network first, with a saved app shell for repeat visits.
-const cacheKey = 'fitforge-journal-dec20';
+const cacheKey = 'fitforge-training-dec20';
 const files = [
   './',
+  'index.html',
   'app.css',
   'premium.css',
   'training.js',
@@ -50,10 +51,11 @@ self.addEventListener('fetch', (e) => {
       .then(async (r) => {
         if (r.ok && !r.redirected) {
           const cache = await caches.open(cacheKey);
-          await cache.put(e.request, r.clone());
+          await cache.put(url.pathname, r.clone()).catch(() => {});
         }
+        if (r.status >= 500) return (await caches.match(url.pathname)) || r;
         return r;
       })
-      .catch(() => caches.match(e.request)),
+      .catch(() => caches.match(url.pathname)),
   );
 });

@@ -107,10 +107,16 @@ function checkPrice() {
   for (const row of form.querySelectorAll('.price'))
     row.hidden = !row.textContent.toLowerCase().includes(query);
 }
+function exportStatus() {
+  let date;
+  try { date = localStorage.getItem('fit-export-date'); } catch {}
+  return 'Last download requested in this browser · ' + (date || 'None') + '. Check Files for your copy.';
+}
 function settings() {
   modal(
     'Settings',
     `<div class="stack">${button('profile', 'Profile & daily targets', 'UserRound', 'secondary')}${button('layout','Customize dashboard','SlidersHorizontal','secondary')}${button('switchBook', demo ? 'Open my journal' : 'Explore sample data', 'BookOpen', 'secondary')}
+ ${demo ? '' : '<small id="exportDate">' + esc(exportStatus()) + '</small>'}
  ${button('download', 'Download journal (.json)', 'Download', 'secondary')}
  ${!demo ? `<label class="restore">Restore a JSON backup<input type="file" id="backup" accept=".json,application/json"></label>` : ''}
  ${previous ? button('undo', 'Undo journal replacement', 'RotateCcw', 'secondary') : ''}

@@ -1636,3 +1636,37 @@ body .card.setup {
     transform: scale(0.92);
   }
 }
+
+.restChoice, .bestRow {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:12px 0;
+}
+.restChoice select {width:auto; min-height:44px}
+.bestRow {border-top:1px solid var(--rim); margin-top:8px}
+.bestRow small {display:block; margin-top:4px}
+.bestRow strong {white-space:nowrap;font-variant-numeric:tabular-nums}
+#timer, #rest {font-variant-numeric:tabular-nums}
+@media(max-width:760px) {
+  body dialog .clockbar {
+    border-radius:20px;
+    padding:6px;
+    background:linear-gradient(120deg,var(--glint),transparent),var(--modal);
+    box-shadow:inset 0 1px 1px var(--glint),0 6px 18px #04092024;
+    gap:4px;
+    flex-wrap:wrap;
+  }
+  body dialog .clockbar button {min-height:44px;padding:0 8px}
+  body nav {bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+  body .setBlock label span {min-height:44px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  body nav a[aria-current] svg {animation:liftTab .32s ease-out}
+  @keyframes liftTab {0%{transform:scale(.88)} 60%{transform:scale(1.1)}}
+}
+@media(prefers-contrast:more) {
+  body .card, body nav, body .setBlock {background:var(--modal);outline:1px solid currentColor}
+  body small {color:inherit;opacity:1}
+}

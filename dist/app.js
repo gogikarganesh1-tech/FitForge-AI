@@ -50,6 +50,7 @@ let suggestions = [],
   historyChat = [],
   draftMeal,
   midnight = day;
+let removedFood = null;
 function notice(t) {
   const el = $('#message');
   el.textContent = t;
@@ -190,6 +191,7 @@ async function startWalk(resuming = false) {
   let baseline,
     previousSample = -Infinity,
     armed = false,
+    pendingPeak = false,
     last = -Infinity;
   function handle(e) {
     if (day !== localDay() || demo || conflict || document.hidden) return stopWalk();
@@ -199,6 +201,8 @@ async function startWalk(resuming = false) {
     const g = Math.hypot(v.x, v.y, v.z);
     // Reject drop/impact spikes and reset the baseline after gaps in sensor data.
     if (g < 4 || g > 22 || e.timeStamp - previousSample > 1400) {
+      last = -Infinity;
+      pendingPeak = false;
       baseline = undefined;
       armed = false;
     }
@@ -210,9 +214,17 @@ async function startWalk(resuming = false) {
     if (!armed || delta < 1.65) return;
     armed = false;
     if (e.timeStamp - last < 300) return;
+    // Wait for a second plausible stride before crediting the first.
+    if (e.timeStamp - last > 1250) {
+      pendingPeak = true;
+      last = e.timeStamp;
+      return;
+    }
+    const increment = pendingPeak ? 2 : 1;
+    pendingPeak = false;
     last = e.timeStamp;
     const d = getDay(),
-      steps = (d.steps || 0) + 1;
+      steps = (d.steps || 0) + increment;
     if (steps > 200000) return stopWalk();
     db.days[day] = { ...d, steps };
     persist();
@@ -517,7 +529,7 @@ function render() {
     coach,
   };
   $('#content').innerHTML =
-    `<div class="top"><div><h1>${title}</h1><div class="context">${demo ? button('switchBook', 'Sample data · Switch to my journal', '', 'text') : dateText(day, { weekday: 'long', month: 'long', day: 'numeric' })}</div></div><div class="actions">${button('date', dateText(day, { month: 'short', day: 'numeric', year: 'numeric' }) + icon('ChevronDown', 15), 'CalendarDays', 'secondary date')}${button('log', 'Log entry', 'Plus')}</div></div>${!today ? '<div class="row past">Viewing ' + dateText(day) + button('today', 'Back to today', '', 'text') + '</div>' : ''}${db.legacyExamples ? '<div class="note">Your older journal may contain example entries. All entries were preserved. ' + button('hideLegacy', 'Dismiss', '', 'text') + '</div>' : ''}${body[page]()}`;
+    `<div class="top"><div><h1>${title}</h1><div class="context">${demo ? button('switchBook', 'Sample data · Switch to my journal', '', 'text') : dateText(day, { weekday: 'long', month: 'long', day: 'numeric' })}</div></div><div class="actions">${button('date', dateText(day, { month: 'short', day: 'numeric', year: 'numeric' }) + icon('ChevronDown', 15), 'CalendarDays', 'secondary date')}${button('log', 'Log entry', 'Plus')}</div></div>${!today ? '<div class="row past">Viewing ' + dateText(day) + button('today', 'Back to today', '', 'text') + '</div>' : ''}${db.legacyExamples ? '<div class="note">Your older journal may contain example entries. All entries were preserved. ' + button('hideLegacy', 'Dismiss', '', 'text') + '</div>' : ''}${removedFood?.book === db && removedFood.date === day && removedFood.after === getDay().meals ? '<div class="row note">Food removed' + button('undoFood','Undo','RotateCcw','secondary') + '</div>' : ''}${body[page]()}`;
   enhance();
 }
 function navigate() {
@@ -655,6 +667,10 @@ function act(action) {
       break;
     case 'download':
       exportFile(db, demo ? 'fitforge-example' : 'fitforge');
+      if (!demo) {
+        try { localStorage.setItem('fit-export-date', localDay()); } catch {}
+        if ($('#exportDate')) $('#exportDate').textContent = exportStatus();
+      }
       break;
     case 'fresh':
       if (demo)
@@ -783,8 +799,17 @@ function act(action) {
         'Remove',
       );
       break;
+    case 'undoFood':
+      if (removedFood?.book === db && removedFood.date === day && removedFood.after === d.meals) {
+        const meals = [...d.meals];
+        meals.splice(removedFood.index, 0, removedFood.entry);
+        removedFood = null;
+        update({ meals }, 'Food restored');
+      }
+      break;
     case 'deleteConfirmed':
-      update({ meals: d.meals.filter((_, j) => j !== i) }, 'Food removed');
+      removedFood = { book:db, date:day, index:i, entry:d.meals[i], after:d.meals.filter((_,j)=>j!==i) };
+      update({ meals: removedFood.after }, 'Food removed');
       dialog.close();
       break;
     case 'snacks':

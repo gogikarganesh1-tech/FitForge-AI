@@ -118,6 +118,11 @@ if (require.main === module) {
     act('delete:4');
     act('deleteConfirmed:4');
     assert.equal(ev('getDay().meals.length'), 4);
+    act('undoFood');
+    assert.equal(ev('getDay().meals.length'), 5);
+    act('delete:4');
+    act('deleteConfirmed:4');
+    assert.equal(ev('getDay().meals.length'), 4);
     act('add:13');
     input('unit', 250);
     input('qty', 125);
@@ -189,15 +194,20 @@ if (require.main === module) {
     act('pause');
     assert.equal(ev('getDay().run.start'), null);
     ev('getDay().run.elapsed=75000');
+    $('#autoRest').value='90';
+    fire($('#autoRest'),'change');
+    assert.equal(ev('getDay().run.start'), null);
     $('[data-reps]').value = 7;
     for (const checkbox of $('dialog').querySelectorAll('[data-set]')) {
       checkbox.checked = true;
       fire(checkbox, 'change');
+      if (checkbox === $('[data-set]')) assert.equal(ev('getDay().run.rest'), 165000);
     }
     assert.equal($('[data-action=finish]').disabled, false);
     act('finish');
     assert.equal(ev('getDay().duration'), 75000);
     assert.equal(ev('getDay().completedSets[0][0]'), 7);
+    assert.ok(ev('bestSets().length') > 0);
     act('reopenSession');
     assert.equal(ev('getDay().run.elapsed'), 75000);
   });
@@ -409,6 +419,7 @@ if (require.main === module)
       ev('walking.handle({accelerationIncludingGravity:{x:0,y:0,z:' + z + '},timeStamp:' + timeStamp + '})');
     peak(9.8, 0);
     peak(12, 400);
+    assert.equal(ev('getDay().steps'), 0);
     peak(12, 430);
     peak(9, 450);
     peak(12, 490);

@@ -28,12 +28,39 @@ function normalizedSets(moves, r) {
     return Array.from({ length: count }, (_, j) => r.sets?.[i]?.[j] ?? (r.done.includes(i) ? target : null));
   });
 }
+function bestSets() {
+  const best = new Map();
+  for (const [date, d] of Object.entries(db.days)) {
+    if (!d.finished || !d.completedSets) continue;
+    routineFor(d)[4].forEach((move, i) => {
+      const score = Math.max(0, ...(d.completedSets[i] || []));
+      const unit = series(move).unit;
+      const key = move[0] + '/' + unit;
+      if (score > (best.get(key)?.score || 0))
+        best.set(key, { name: move[0], score, unit, date });
+    });
+  }
+  return [...best.values()].sort((a,b) => b.date.localeCompare(a.date));
+}
+function recordsCard() {
+  const rows = bestSets();
+  return `<section class="card records">${heading('Personal records','History')}
+    <small>${rows.length ? 'Best single set from completed workouts' : 'Finish a workout to see your best sets here.'}</small>
+    ${rows.map(x => `<div class="bestRow"><div><b>${esc(x.name)}</b><small>${dateText(x.date)}</small></div><strong>${x.score} ${x.unit}</strong></div>`).join('')}</section>`;
+}
+function restSeconds() {
+  try {
+    const value = localStorage.getItem('fit-rest-seconds');
+    if (['0','30','60','90','120'].includes(value)) return Number(value);
+  } catch {}
+  return 60;
+}
 function tick() {
   const r = getDay().run;
   if (!r || !$('#timer')) return;
   const now = elapsed(r);
   $('#timer').textContent = clock(now);
-  $('#rest').textContent = r.rest > now ? 'Rest ' + clock(r.rest - now) : 'Rest 60s';
+  $('#rest').textContent = r.rest > now ? 'Rest ' + clock(r.rest - now) : 'Rest ' + (+$('#autoRest').value || 60) + 's';
 }
 function workouts() {
   return (
@@ -51,7 +78,7 @@ function workouts() {
         })
         .join('') || '<p>No routines match both filters. Try a different location or difficulty.</p>'
     }</div></section>` +
-    workHistory()
+    recordsCard() + workHistory()
   );
 }
 function workHistory() {
@@ -93,7 +120,8 @@ function session() {
     name,
     `<div class="stack">
  <div class="clockbar"><strong id="timer"></strong><button class="secondary" id="rest" data-action="rest">Rest 60s</button>${button('pause', r.start ? 'Pause' : 'Resume', r.start ? 'Pause' : 'Play', 'secondary')}</div>
- <small>Enter reps or time, then tick each set. The workout timer continues when closed. Rest counts toward your session.</small>
+ <label class="restChoice">Auto rest<select id="autoRest">${[0,30,60,90,120].map(n => `<option value="${n}" ${n===restSeconds()?'selected':''}>${n?n+' seconds':'Off'}</option>`).join('')}</select></label>
+ <small>Tap the countdown to skip rest. Enter reps or time, then tick each set. The workout timer continues when closed. Rest counts toward your session.</small>
  ${moves
    .map(([label, target], i) => {
      const spec = series(moves[i]);
@@ -103,6 +131,13 @@ function session() {
      '',
    )}<button data-action="finish" class="primary" ${r.done.length === moves.length ? '' : 'disabled'}>Finish workout</button>${button('discard', 'Discard session', '', 'danger')}</div>`,
   );
+  $('#autoRest').onchange = e => {
+    try { localStorage.setItem('fit-rest-seconds',e.target.value); } catch {}
+    const r = getDay().run;
+    r.rest = 0;
+    update({run:r});
+    tick();
+  };
   tick();
   sessionTimer = setInterval(tick, 500);
 }
@@ -120,6 +155,11 @@ function setChange(el) {
   }
   r.sets[i][j] = check.checked ? Number(input.value) : null;
   r.done = r.sets.flatMap((row, i) => (row.every(Boolean) ? [i] : []));
+  if (el === check) {
+    const seconds = Number($('#autoRest').value);
+    r.rest = check.checked && seconds && r.done.length < r.sets.length ? elapsed(r) + seconds * 1000 : 0;
+    tick();
+  }
   update({ run: r });
   $('[data-action="finish"]').disabled = r.done.length !== r.sets.length;
 }
@@ -158,7 +198,7 @@ function trainingAction(a, arg) {
       session();
       break;
     case 'rest':
-      r.rest = r.rest > elapsed(r) ? 0 : elapsed(r) + 60000;
+      r.rest = r.rest > elapsed(r) ? 0 : elapsed(r) + (+$('#autoRest').value || 60) * 1000;
       update({ run: r });
       tick();
       break;

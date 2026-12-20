@@ -16,4 +16,4 @@ jobs:
         run: |
           gh api "repos/$GITHUB_REPOSITORY/contents/RELEASE.md?ref=$GITHUB_SHA" --jq .content | base64 --decode > notes.md
           test -s notes.md
-          gh release create journal-2026-12-20 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'FitForge AI' --notes-file notes.md
+          gh release create training-2026-12-20 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'FitForge AI' --notes-file notes.md

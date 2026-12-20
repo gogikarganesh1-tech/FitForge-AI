@@ -2,17 +2,11 @@
 
 [Open FitForge AI](https://gogikarganesh1-tech.github.io/FitForge-AI/)
 
-## What's new
+- Choose automatic rest of 30, 60, 90 or 120 seconds between sets, or switch it off. Tap the countdown to skip it.
+- Find your best single set for each movement under Workouts. Records use completed sessions and show reps or time.
+- Undo the last food removal before another meal change or reload. Settings shows when you last requested a journal download in this browser. Check your files to confirm the backup.
+- Step estimates wait for a second plausible stride to filter isolated bumps. Keep today's journal visible and allow motion access. No background counting or Health sync.
+- The workout timer has a new glass toolbar. Navigation respects phone safe areas and the interface responds to increased contrast preferences.
+- Offline reopening now supports the app's index page and query links after the first online visit. Bookmark the [app directly](https://gogikarganesh1-tech.github.io/FitForge-AI/dist/) for offline use.
 
-- Set up your profile from Home, including an optional first weight entry. You can skip setup and return to it from Settings.
-- Tap the seven-day strip to change dates. Dots mark days with recorded activity. Use **Customize dashboard** to hide or reorder the five sections.
-- Open **Train → Build workout** to combine up to 12 exercises from 24 movements, adjust sets and targets, and reuse a previous routine. Each date keeps its own copy.
-- Search 180 foods, including 20 more Indian dishes such as sarva pindi, ulavacharu and soya 65. Recipe values and prices are estimates.
-- Live step bars update with the count. Motion filtering rejects extreme spikes and resets after sensor gaps. Counting needs permission and a visible page on today's personal journal. There is no background or Apple Health sync.
-- Updated glass controls, improved food search, and fixed a browser save race on immediate reload.
-
-## Updating
-
-Open the same site in your usual browser. If the previous interface remains, close all FitForge AI tabs and reopen the site. Keep your site data. Older journal backups with 27 or 160 prices are supported. Use **Settings → Download journal** before moving devices.
-
-Desktop users can download the source ZIP, extract it and follow the README. Local SQLite and browser journals are separate.
+Close old tabs and reopen to activate the updated cache. Keep your site data.
