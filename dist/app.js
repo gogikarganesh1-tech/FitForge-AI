@@ -82,7 +82,6 @@ function update(changes, message) {
     );
 }
 function modal(title, html) {
-  stopWalk();
   dialog.innerHTML = `<header><h2 id="dialog-title">${title}</h2>${tool('close', 'Close', 'X')}</header>${html}`;
   if (!dialog.open) dialog.showModal();
   else dialog.querySelector('[autofocus],header button')?.focus();
@@ -122,6 +121,18 @@ function hero() {
  ${button('choose', 'Change', 'RefreshCw', 'change')}<div class="heroIndex">${routines.map(([title], i) => `<button data-action="details:${i}" class="${d.routine === i ? 'chosen' : ''}" aria-label="Preview ${title}"><i></i></button>`).join('')}</div></section>`;
 }
 let walking = null, motionRequest = 0;
+const autoKey = 'fitforge-auto-steps';
+let autoSteps = false;
+try { autoSteps = localStorage.getItem(autoKey) === 'on'; } catch {}
+function rememberSteps(enabled) {
+  autoSteps = enabled;
+  try { localStorage.setItem(autoKey, enabled ? 'on' : 'off'); }
+  catch { notice('Step preference only available in this tab'); }
+}
+function resumeSteps() {
+  if (autoSteps && !walking && db && !demo && !conflict && !document.hidden &&
+      day === localDay() && !$('dialog[open] #stepsForm')) startWalk(true);
+}
 function walkingCard() {
   const count = getDay().steps || 0;
   const bars = Array.from({length:7},(_,i)=>getDay(offset(day,i-6)).steps||0);
@@ -129,8 +140,8 @@ function walkingCard() {
   return `<section class="card walking"><div class="walkHead">
     <div>${heading('Steps','Activity')}<strong id="stepCount">${fmt(count)}</strong></div>
     <div class="walkBars" role="img" aria-label="Steps over seven days, oldest first: ${bars.join(', ')}">${bars.map((v,i)=>`<i title="${offset(day,i-6)} · ${v}" style="height:${Math.max(5,100*v/max)}%;opacity:${v?1:.22}"></i>`).join('')}</div></div>
-    <div class="walkActions">${day===localDay()&&!demo?button('walk',walking?'Stop counting':'Start counting',walking?'Pause':'Play','primary'):''}${button('steps','Set total','Plus','secondary')}</div>
-    <small>${walking?'Counting · Leaving this screen stops the session.':demo?'Sample journal':day===localDay()?'Keep this screen open while walking. No Health sync.':'Daily total · '+dateText(day)}</small></section>`;
+    <div class="walkActions">${day===localDay()&&!demo?button('walk',autoSteps?'Turn off':'Enable auto',autoSteps?'Pause':'Play','primary'):''}${button('steps','Set total','Plus','secondary')}</div>
+    <small>${walking?'Auto on · Counts while FitForge is visible.':demo?'Sample journal':day===localDay()?'Enable once to estimate steps while FitForge is visible.':'Daily total · '+dateText(day)}</small></section>`;
 }
 function stopWalk(){
   motionRequest++;
@@ -140,14 +151,23 @@ function stopWalk(){
   walking=null;
   if(page==='dashboard')render();
 }
-async function startWalk(){
+async function startWalk(resuming=false){
   const request=++motionRequest, motion=window.DeviceMotionEvent;
-  const unavailable=()=>notice('Motion unavailable. Use Set total instead.');
+  const unavailable=()=>{
+    rememberSteps(false);
+    if(page==='dashboard')render();
+    notice('No motion data. Tap Enable auto to allow access or use Set total.');
+  };
   if(!motion||demo||day!==localDay())return unavailable();
   try{
-    if(motion.requestPermission && await motion.requestPermission()!=='granted')return unavailable();
+    if(!resuming && motion.requestPermission){
+      const permission = await motion.requestPermission();
+      if(request!==motionRequest)return;
+      if(permission!=='granted')return unavailable();
+    }
   }catch{return unavailable();}
-  if(request!==motionRequest||document.hidden||day!==localDay()||demo||page!=='dashboard')return;
+  if(request!==motionRequest||document.hidden||day!==localDay()||demo||conflict)return;
+  if(!resuming)rememberSteps(true);
   let baseline,armed=false,last=-Infinity;
   function handle(e){
     if(day!==localDay()||demo||conflict||document.hidden)return stopWalk();
@@ -171,9 +191,14 @@ async function startWalk(){
   }
   walking={handle,timer:setTimeout(()=>{stopWalk();unavailable()},6000)};
   window.addEventListener('devicemotion',handle);
-  render();
+  if(page==='dashboard')render();
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWalk()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWalk();else resumeSteps()});
+window.addEventListener('pageshow',resumeSteps);
+dialog.addEventListener('close',resumeSteps);
+window.addEventListener('storage',e=>{
+  if(e.key===autoKey && e.newValue!=='on'){autoSteps=false;stopWalk();}
+});
 window.addEventListener('pagehide',stopWalk);
 function stats() {
   const p = db.profile,
@@ -369,9 +394,9 @@ function render() {
   enhance();
 }
 function navigate() {
-  stopWalk();
   if (dialog.open) dialog.close();
   page = Object.hasOwn(views, location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard';
+  resumeSteps();
   render();
   window.scrollTo(0, 0);
 }
@@ -380,6 +405,7 @@ function goDate(d) {
   day = d;
   historyChat = [];
   dialog.close();
+  resumeSteps();
   render();
   window.scrollTo(0, 0);
 }
@@ -527,7 +553,7 @@ function act(action) {
       update({ water: Math.max(0, Math.min(20000, d.water + (a === 'more' ? 250 : -250))) });
       break;
     case 'walk':
-      if (walking) stopWalk(); else startWalk();
+      if (autoSteps) { rememberSteps(false); stopWalk(); render(); } else startWalk();
       break;
     case 'steps':
       stopWalk();

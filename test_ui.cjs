@@ -409,3 +409,26 @@ if (require.main === module) test('Motion counts spaced peaks only and stops on 
  assert.equal(ev('walking'),null);
  assert.equal(ev('getDay().steps'),2);
 });
+
+if (require.main === module) test('Automatic steps resume without another permission prompt and respect opt-out',async t=>{
+ const {w,ev,act}=create();
+ t.after(()=>w.close());
+ await tick();
+ let prompts=0;
+ w.DeviceMotionEvent={requestPermission:async()=>{prompts++;return 'granted'}};
+ function visible(value){
+   Object.defineProperty(w.document,'hidden',{value:!value,configurable:true});
+   w.document.dispatchEvent(new w.Event('visibilitychange'));
+ }
+ visible(true);
+ act('walk');await tick();
+ assert.equal(w.localStorage.getItem('fitforge-auto-steps'),'on');
+ ev("location.hash='#nutrition';navigate()");
+ assert.ok(ev('walking'));
+ visible(false);assert.equal(ev('walking'),null);
+ visible(true);assert.ok(ev('walking'));
+ assert.equal(prompts,1);
+ act('walk');visible(false);visible(true);
+ assert.equal(ev('walking'),null);
+ assert.equal(w.localStorage.getItem('fitforge-auto-steps'),'off');
+});

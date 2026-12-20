@@ -30,7 +30,7 @@ On macOS or Linux use python3 and .venv/bin/python. For a port conflict run the 
 ## Your first session
 
 - New visits start with an empty personal journal. **Settings → Explore sample data** opens the optional demo.
-- **Steps → Start counting** estimates steps from phone motion while the dashboard stays visible. Restart after leaving. **Set total** replaces the selected day’s count. There is no automatic Health sync. Sample edits stay in the current browser tab. Resetting the example leaves the personal journal alone.
+- **Steps → Enable auto** remembers your preference and estimates steps across visible FitForge screens for today. Counting pauses in the background and resumes on return when motion access is available. Turn off disables automatic counting. **Set total** replaces the selected day’s count. There is no automatic Health sync. Sample edits stay in the current browser tab. Resetting the example leaves the personal journal alone.
 - In your profile enter your own daily targets. The example goals are illustrative. The macro check uses 4 kcal per gram of protein and carbohydrates and 9 per gram of fat. Use **Calculate kcal from macros** to resolve a mismatch.
 - Select the calendar to view or edit another day. **Log entry** opens food, water, weight and workout actions. Recent meals lists the last three foods added. Select a row to edit it.
 - In **Nutrition** use search or category, choose a food and set the quantity. For example, choose Soya chunks, select Grams and enter 50 for 50 g dry. Select **Custom** to enter a different label or recipe.
